@@ -4,7 +4,9 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
     QVBoxLayout, QWidget)
+from msr_ai_keyboard.core.contracts import CommandRequest
 from msr_ai_keyboard.core.models import ChatMessage
+from msr_ai_keyboard.services.command_service import CommandOrchestrator
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -30,8 +32,9 @@ QFrame#composer { background: #101a2d; border: 1px solid #283a57; border-radius:
 """
 
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, command_orchestrator: CommandOrchestrator | None = None) -> None:
         super().__init__()
+        self.command_orchestrator = command_orchestrator or CommandOrchestrator()
         self.setWindowTitle("MSR Tech AI Keyboard")
         self.resize(1180, 760)
         self.setMinimumSize(850, 600)
@@ -71,7 +74,7 @@ class MainWindow(QMainWindow):
         self.history.setToolTip("Conversation history is a visual placeholder in Phase 2.")
         side.addWidget(self.history, 1)
         side.addStretch(0)
-        side.addWidget(QLabel("PHASE 2  •  DESKTOP UI"))
+        side.addWidget(QLabel("PHASE 3  •  LOCAL SERVICES"))
         privacy = QLabel("Your microphone is off until you choose to enable it.")
         privacy.setObjectName("muted")
         privacy.setWordWrap(True)
@@ -128,7 +131,7 @@ class MainWindow(QMainWindow):
         send.clicked.connect(self._send_message)
         composer_layout.addWidget(send)
         content.addWidget(composer)
-        footer = QLabel("Frontend preview only • AI, speech recognition and computer control are not connected yet")
+        footer = QLabel("Local command orchestration is connected • AI, speech and computer control are not configured yet")
         footer.setObjectName("muted")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("font-size: 11px;")
@@ -175,6 +178,12 @@ class MainWindow(QMainWindow):
         self.messages.append(message)
         self._add_message("user", message.content)
         self.input.clear()
+
+        request = CommandRequest(text=message.content, source="desktop")
+        result = self.command_orchestrator.process(request)
+        assistant_message = ChatMessage.create("assistant", result.message)
+        self.messages.append(assistant_message)
+        self._add_message("assistant", assistant_message.content)
 
     def _new_chat(self) -> None:
         self.messages.clear()
