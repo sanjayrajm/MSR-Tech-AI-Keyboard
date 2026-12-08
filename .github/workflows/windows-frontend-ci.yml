@@ -32,4 +32,4 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest -v
       - name: Check Python syntax
-        run: python -m compileall -q msr_ai_keyboard tests
+        run: python -m compileall -q msr_ai_keyboard tests scripts
