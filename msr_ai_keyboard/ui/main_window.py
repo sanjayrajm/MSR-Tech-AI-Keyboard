@@ -321,7 +321,7 @@ class MainWindow(QMainWindow):
         text, accepted = QInputDialog.getMultiLineText(
             self,
             "Desktop keyboard action",
-            "Text to type into the currently focused application (maximum 2,000 ASCII characters):",
+            "Text to type into the currently focused application (maximum 500 ASCII characters):",
         )
         if not accepted:
             return
@@ -338,6 +338,7 @@ class MainWindow(QMainWindow):
             "The following exact text will be typed into whichever application is focused "
             "after the countdown. Do not target password or sensitive fields."
         )
+        confirmation.setInformativeText("Exact text to type:\n\n" + approval.payload)
         confirmation.setDetailedText(approval.payload)
         confirmation.setStandardButtons(
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
