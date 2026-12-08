@@ -29,3 +29,17 @@ Repeated DNS validation reduces exposure but does not completely eliminate DNS r
 ## Validation status
 
 The DNS guard and unit tests are committed. The desktop perception and interaction items above are planned, not yet implemented. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
+
+
+## Screen reading increment
+
+- Added LocalScreenReader for explicit screenshot capture and local Tesseract OCR.
+- Added OCR line grouping with bounding boxes and confidence filtering.
+- Added text matching that reports screen coordinates; it does not click.
+- Added a background Qt worker and a Read screen button. The user initiates every capture and may optionally search for a visible label such as Download.
+- OCR text is treated as untrusted data. Screenshots are not saved to chat history.
+- Install optional Python dependencies with python -m pip install -e ".[screen]", then install the Windows Tesseract OCR application separately. Set TESSERACT_CMD if it is not on PATH. Install the relevant language data for Tamil OCR.
+
+## Remaining
+
+Mouse movement/click approval, safe application launching, Windows brightness control, and download-only workflows are not implemented yet. OCR accuracy depends on display scaling, font size, contrast, and installed Tesseract language data. A real Windows desktop test is still required.
