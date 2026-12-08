@@ -226,6 +226,8 @@ class MainWindow(QMainWindow):
     def _new_chat(self) -> None:
         if self._ai_thread is not None and self._ai_thread.isRunning():
             return
+        if self.ai_provider is not None:
+            self.ai_provider.reset_conversation()
         self.messages.clear()
         while self.message_layout.count() > 1:
             item = self.message_layout.takeAt(0)
