@@ -83,7 +83,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 ## Security and privacy
 
 - No cloud API key is required or read by the application.
-- Public model downloads need internet access once; inference and speech recognition run locally after model download.
+- Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
 - Side-effecting automation must require a clear user confirmation.
@@ -95,7 +95,8 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Model selection and starter-model download.
 - SQLite conversation history, automatic conversation titles, history selection, and restore-on-startup.
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
-- Local text-to-speech, Tamil speech recognition, keyboard automation, browser automation, Windows UI automation, and installer remain future work.
+- Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
+- Tamil speech recognition, expanded voice catalog, keyboard automation, browser automation, Windows UI automation, and installer remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
