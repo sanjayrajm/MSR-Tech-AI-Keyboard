@@ -2,7 +2,7 @@
 
 ## Added
 - The microphone button now offers two offline engines: Whisper (multilingual/Tamil) and Vosk (lightweight streaming recognition).
-- Whisper mode records mono 16 kHz PCM from the microphone in a background Qt worker. When the user presses Stop, the worker writes a temporary WAV, transcribes it with the selected local faster-whisper model, and deletes the temporary recording directory.
+- Whisper mode records mono PCM using the microphone's default sample rate (8–96 kHz) in a background Qt worker. When the user presses Stop, the worker writes a temporary WAV, transcribes it with the selected local faster-whisper model, and deletes the temporary recording directory.
 - The language picker offers automatic detection, Tamil, English, and Hindi.
 - The selected Whisper model directory is persisted in `whisper_settings.json`; Vosk settings remain separate.
 - The transcript is inserted into the chat composer. The user must review and press Send; voice input never sends automatically.
@@ -16,7 +16,7 @@ Pull the latest code and activate the project environment:
     .\.venv\Scripts\Activate.ps1
     python -m pip install -e ".[dev,speech,whisper]"
 
-Download the model once:
+The extracted model directory must include `model.bin`, `config.json`, and `tokenizer.json`. Download the model once:
 
     hf download Systran/faster-whisper-small --local-dir "C:\Models\faster-whisper-small"
 
@@ -36,7 +36,7 @@ For lightweight streaming recognition, choose Vosk instead. It requires its own 
 - The transcript is not automatically submitted to the local AI model or any external service.
 
 ## Validation still required
-- Confirm the selected microphone works at 16 kHz on the target Windows PC.
+- Confirm the selected microphone's default sample rate works on the target Windows PC.
 - Measure load time, transcription latency, peak memory, and accuracy for Tamil, English, Hindi, and Tanglish.
 - Test with background noise and longer utterances.
 - Confirm packaged Windows build includes the native CTranslate2 runtime and starts successfully.
