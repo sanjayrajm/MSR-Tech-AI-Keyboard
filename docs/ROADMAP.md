@@ -24,7 +24,7 @@
 ## Phase 03 — Backend application services
 - [x] Define typed command and response contracts
 - [x] Add provider-independent service interfaces
-- [ ] Connect the desktop UI to a local application service
+- [x] Connect the desktop UI to a local application service
 - [ ] Add error handling and structured logging
 
 ## Later phases
