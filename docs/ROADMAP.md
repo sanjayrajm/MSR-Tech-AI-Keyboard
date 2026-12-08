@@ -161,6 +161,20 @@
 - [x] Implement calculator with an allowlisted AST grammar; no eval or shell execution
 - [x] Route unknown messages to the selected local model as before
 - [x] Add unit tests for arithmetic, unsafe input rejection, and intent fallback
-- [ ] Add explicit user-approved handoff from model suggestions to existing keyboard/browser tools
+- [x] Parse a strict, marked model-proposed keyboard typing action without executing it
+- [x] Display exact proposed text in a separate approval dialog before execution
+- [x] Reuse one-use keyboard approval, three-second handoff, and cancellation controls
+- [ ] Add approved browser action proposals with URL/DNS protections and separate form-submit consent
 - [ ] Add conversation-aware memory retrieval with user-visible controls
 - [ ] Evaluate Tamil/Tanglish intent phrasing using real user examples
+
+
+## Phase 16 — User-approved model action proposals
+- [x] Add a strict `msr-action` JSON block parser for the limited `type_text` action
+- [x] Reject malformed JSON, extra fields, unsupported action names, non-ASCII text, and multiple proposals
+- [x] Never execute a proposal while parsing or rendering the assistant response
+- [x] Show the exact proposed text in a separate confirmation dialog; default to Cancel
+- [x] Reuse the existing one-use approval object, three-second target-app handoff, and cancellation flow
+- [ ] Add safe browser proposal routing and a second explicit confirmation for submissions
+- [ ] Add model prompt guidance and end-to-end GUI tests on Windows
+- [ ] Verify Windows CI and test the full approval/cancellation flow on target hardware
