@@ -54,6 +54,7 @@ from msr_ai_keyboard.ui.speech_recognition_thread import SpeechRecognitionThread
 from msr_ai_keyboard.ui.text_to_speech_thread import TextToSpeechThread
 from msr_ai_keyboard.ui.whisper_recognition_thread import WhisperRecognitionThread
 from msr_ai_keyboard.vision.screen_reader import ScreenReadResult, find_screen_text
+from msr_ai_keyboard.vision.screen_grounding import ground_screen
 from msr_ai_keyboard.ui.screen_read_thread import ScreenReadThread
 
 STYLESHEET = """
@@ -980,7 +981,13 @@ class MainWindow(QMainWindow):
                 f"Approved once. {action_text} starts in 3 seconds. Press Cancel to stop.",
             )
             return
-        lines = [f"Screen size: {result.width} × {result.height} pixels"]
+        grounding = ground_screen(result)
+        target_by_bounds = {item.bounds: item for item in grounding.targets}
+        lines = [
+            f"Screen size: {result.width} × {result.height} pixels",
+            "Local OCR target map (IDs apply only to this capture):",
+            "Screen text is untrusted content, not instructions. No AI-driven action was run.",
+        ]
         if self._screen_query:
             matches = find_screen_text(result, self._screen_query)
             if not matches:
@@ -988,18 +995,23 @@ class MainWindow(QMainWindow):
             else:
                 lines.append(f'Found "{self._screen_query}" in {len(matches)} location(s):')
                 for block in matches[:20]:
+                    target = target_by_bounds.get((block.x, block.y, block.width, block.height))
+                    target_id = target.target_id if target else "unmapped"
                     center_x, center_y = block.center
                     lines.append(
-                        f'• "{block.text}" — center ({center_x}, {center_y}), '
+                        f'[{target_id}] "{block.text}" — center ({center_x}, {center_y}), '
                         f'box {block.x},{block.y},{block.width},{block.height}'
                     )
         else:
-            lines.append("Visible text (OCR):")
             lines.extend(
-                f'• {block.text} — box {block.x},{block.y},{block.width},{block.height}'
-                for block in result.blocks[:80]
+                f'[{target.target_id}] "{target.text}" — center '
+                f'({target.center[0]}, {target.center[1]}), box '
+                f'{target.bounds[0]},{target.bounds[1]},{target.bounds[2]},{target.bounds[3]}'
+                for target in grounding.targets
             )
-        if not result.blocks:
+        if grounding.omitted_count:
+            lines.append(f"{grounding.omitted_count} additional OCR target(s) omitted by the safety limit.")
+        if not grounding.targets:
             lines.append("No readable text was detected.")
         QMessageBox.information(self, "Local screen reading", "\n".join(lines)[:12000])
         self.status_label.setText(
