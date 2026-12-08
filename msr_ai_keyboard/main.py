@@ -1,26 +1,41 @@
-"""Application entry point."""
+"""Application entry point for the standalone local AI desktop app."""
+import os
 import sys
 
 from PySide6.QtWidgets import QApplication
 
 from msr_ai_keyboard.core.logging_config import configure_logging
-from msr_ai_keyboard.providers.gemini import GeminiProvider, ProviderConfigurationError
+from msr_ai_keyboard.providers.local import LocalAIProvider
+from msr_ai_keyboard.runtime.local_engine import LocalModelError, LocalRuntimeUnavailable
 from msr_ai_keyboard.ui.main_window import MainWindow
 
 
 def main() -> int:
     logger = configure_logging()
-    try:
-        provider = GeminiProvider.from_environment()
+    provider = None
+    model_path = os.getenv("MSR_AI_MODEL_PATH", "").strip()
+
+    if model_path:
+        try:
+            provider = LocalAIProvider(
+                model_path,
+                context_size=int(os.getenv("MSR_AI_CONTEXT_SIZE", "4096")),
+                threads=int(os.getenv("MSR_AI_THREADS", "0")) or None,
+                gpu_layers=int(os.getenv("MSR_AI_GPU_LAYERS", "0")),
+            )
+            logger.info(
+                "Embedded local AI model loaded",
+                extra={"event": "local_model_loaded", "provider": "embedded-llama.cpp"},
+            )
+        except (LocalModelError, LocalRuntimeUnavailable, ValueError):
+            logger.exception(
+                "Local AI model could not be loaded",
+                extra={"event": "local_model_load_failed", "command_status": "failed"},
+            )
+    else:
         logger.info(
-            "Gemini provider configured",
-            extra={"event": "ai_provider_configured", "provider": "gemini"},
-        )
-    except ProviderConfigurationError:
-        provider = None
-        logger.info(
-            "Gemini is not configured; starting in local preview mode",
-            extra={"event": "ai_provider_not_configured", "provider": "gemini"},
+            "No local model selected; starting model setup mode",
+            extra={"event": "local_model_not_selected", "provider": "embedded-llama.cpp"},
         )
 
     app = QApplication(sys.argv)
