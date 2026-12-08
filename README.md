@@ -97,6 +97,16 @@ Optional model tuning:
 - `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
 - `MSR_AI_GPU_LAYERS`: GPU layers; default 0 (CPU-only).
 
+## Benchmark local model performance
+
+Run a repeatable, opt-in benchmark against a local GGUF model:
+
+```powershell
+python scripts/benchmark_local_model.py --model "C:\Models\your-model.gguf" --context-size 2048 --threads 0 --gpu-layers 0 --max-tokens 128 --json-out benchmark.json
+```
+
+CPU-only is the default. To test Tamil prompt speed, add `--prompt "தமிழில் அல்காரிதம் என்றால் என்ன?"`. GPU offload is optional and only works with a compatible llama-cpp-python build and driver. The benchmark measures speed, not answer quality; repeat each configuration at least three times. See [Phase 12 hardware benchmark guide](docs/PHASE_12.md).
+
 ## Verify a packaged Windows build
 
 After running `python scripts/build_windows.py`, run:
@@ -136,6 +146,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
+- Opt-in local GGUF benchmark for model load time, generation speed, and optional process memory.
 - Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
