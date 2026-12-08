@@ -1,0 +1,147 @@
+"""Restricted Playwright browser workflow with explicit user consent."""
+from dataclasses import dataclass
+from ipaddress import ip_address
+from urllib.parse import urlparse
+
+
+MAX_PAGE_TEXT = 12000
+MAX_FORM_VALUE = 2000
+
+
+class BrowserAutomationError(RuntimeError):
+    """Raised when a browser workflow cannot be completed safely."""
+
+
+class BrowserRuntimeUnavailable(BrowserAutomationError):
+    """Raised when Playwright or its browser runtime is unavailable."""
+
+
+@dataclass(frozen=True, slots=True)
+class BrowserWorkflow:
+    url: str
+    selector: str | None = None
+    value: str | None = None
+    submit_selector: str | None = None
+
+
+def validate_http_url(url: str) -> str:
+    candidate = url.strip()
+    parsed = urlparse(candidate)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Enter a complete http:// or https:// website address.")
+    if parsed.username or parsed.password:
+        raise ValueError("Do not put usernames or passwords inside the website URL.")
+    try:
+        address = ip_address(parsed.hostname)
+    except ValueError:
+        address = None
+    if address is not None and (address.is_private or address.is_loopback or address.is_link_local):
+        raise ValueError("Private and local IP addresses are not supported by this browser workflow.")
+    if parsed.hostname.lower() in {"localhost", "localhost.localdomain"}:
+        raise ValueError("Localhost is not supported by this browser workflow.")
+    return candidate
+
+
+def validate_workflow(
+    url: str,
+    selector: str | None = None,
+    value: str | None = None,
+    submit_selector: str | None = None,
+) -> BrowserWorkflow:
+    safe_url = validate_http_url(url)
+    if (selector is None) != (value is None):
+        raise ValueError("A form selector and its text value must be supplied together.")
+    if selector is not None:
+        if not selector.strip() or len(selector) > 500:
+            raise ValueError("The CSS selector must contain 1 to 500 characters.")
+        if not value or not value.strip():
+            raise ValueError("The form value cannot be empty.")
+        if len(value) > MAX_FORM_VALUE:
+            raise ValueError(f"Form values are limited to {MAX_FORM_VALUE} characters.")
+    if submit_selector is not None:
+        if selector is None:
+            raise ValueError("Fill a form field before requesting a submit action.")
+        if not submit_selector.strip() or len(submit_selector) > 500:
+            raise ValueError("The submit selector must contain 1 to 500 characters.")
+    return BrowserWorkflow(
+        url=safe_url,
+        selector=selector.strip() if selector else None,
+        value=value,
+        submit_selector=submit_selector.strip() if submit_selector else None,
+    )
+
+
+class BrowserAutomationController:
+    """Run one visible browser workflow, then close its isolated browser context."""
+
+    def __init__(self, playwright_factory=None) -> None:
+        self._playwright_factory = playwright_factory
+
+    def run(self, workflow: BrowserWorkflow) -> str:
+        validated = validate_workflow(
+            workflow.url, workflow.selector, workflow.value, workflow.submit_selector
+        )
+        try:
+            if self._playwright_factory is None:
+                from playwright.sync_api import sync_playwright
+                factory = sync_playwright
+            else:
+                factory = self._playwright_factory
+        except ImportError as exc:
+            raise BrowserRuntimeUnavailable(
+                'Browser automation is optional. Install it with '
+                'python -m pip install -e ".[browser]" and then run '
+                'python -m playwright install chromium.'
+            ) from exc
+
+        try:
+            with factory() as playwright:
+                browser = playwright.chromium.launch(headless=False)
+                context = browser.new_context(
+                    accept_downloads=False,
+                    ignore_https_errors=False,
+                    service_workers="block",
+                )
+                page = context.new_page()
+                page.set_default_timeout(10000)
+                page.goto(validated.url, wait_until="domcontentloaded", timeout=30000)
+
+                if validated.selector is not None:
+                    field = page.locator(validated.selector).first
+                    field.wait_for(state="visible")
+                    field_type = field.get_attribute("type") or ""
+                    tag_name = field.evaluate("(element) => element.tagName.toLowerCase()")
+                    if tag_name not in {"input", "textarea"}:
+                        raise BrowserAutomationError(
+                            "Only visible text input and textarea fields can be filled."
+                        )
+                    if field_type.lower() in {
+                        "password", "hidden", "file", "submit", "button", "checkbox",
+                        "radio", "image", "reset",
+                    }:
+                        raise BrowserAutomationError(
+                            "Password, hidden, file, and action controls cannot be filled."
+                        )
+                    field.fill(validated.value)
+
+                if validated.submit_selector is not None:
+                    submit = page.locator(validated.submit_selector).first
+                    submit.wait_for(state="visible")
+                    if not submit.is_enabled():
+                        raise BrowserAutomationError("The selected submit control is disabled.")
+                    # Submission is only reachable through a separately confirmed UI workflow.
+                    submit.click()
+
+                page_text = page.locator("body").inner_text(timeout=10000)
+                title = page.title()
+                result = f"Website: {page.url}\nTitle: {title}\n\n{page_text}"
+                return result[:MAX_PAGE_TEXT]
+        except BrowserAutomationError:
+            raise
+        except Exception as exc:
+            message = str(exc)
+            if "Executable doesn't exist" in message or "playwright install" in message.lower():
+                raise BrowserRuntimeUnavailable(
+                    "Chromium is not installed. Run: python -m playwright install chromium"
+                ) from exc
+            raise BrowserAutomationError(f"Browser workflow failed: {message}") from exc
