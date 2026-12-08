@@ -9,3 +9,6 @@ class AIProvider(Protocol):
 
     def generate_reply(self, messages: Sequence[ChatMessage]) -> str:
         """Generate an assistant reply from the conversation history."""
+
+    def reset_conversation(self) -> None:
+        """Clear provider-side in-memory state for a new conversation."""
