@@ -199,7 +199,8 @@
 - [x] Resolve browser destination hostnames before navigation and reject private, loopback, link-local, multicast, and reserved DNS answers
 - [x] Re-check every browser request, including redirects and subresources, through the Playwright route guard
 - [x] Add tests for public DNS, private IPv4/IPv6, mixed DNS answers, and resolution failures
-- [x] Add local screen capture and OCR with visible user-triggered screen-reading controls\n- [x] Add tests for OCR line grouping, confidence filtering, bounds validation, and text matching
+- [x] Add local screen capture and OCR with visible user-triggered screen-reading controls
+- [x] Add tests for OCR line grouping, confidence filtering, bounds validation, and text matching
 - [x] Map OCR text and bounding boxes to proposed mouse targets; show matching target coordinates without clicking
 - [ ] Add one-use, user-approved mouse move, click, scroll, and expanded keyboard actions
 - [ ] Add a safe Windows application launcher that only opens user-confirmed installed apps
