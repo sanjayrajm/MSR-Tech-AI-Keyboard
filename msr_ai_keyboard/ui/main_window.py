@@ -645,7 +645,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         self._automation_timer.stop()
         if self._screen_thread is not None and self._screen_thread.isRunning():
-            self._screen_thread.wait(15000)
+            self._screen_thread.wait(25000)
         if self._browser_thread is not None and self._browser_thread.isRunning():
             self._browser_thread.wait(35000)
         self._pending_automation = None
