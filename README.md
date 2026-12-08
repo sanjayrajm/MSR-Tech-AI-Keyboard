@@ -23,7 +23,7 @@ Build and verify one module at a time. Keep modules separated, document interfac
 13. Unit, integration, and end-to-end testing
 14. Windows packaging and installer
 
-## Proposed technology direction
+## Technology direction
 
 - Desktop UI: Python + PySide6
 - Speech recognition: evaluate Whisper-compatible local and hosted options
@@ -33,7 +33,24 @@ Build and verify one module at a time. Keep modules separated, document interfac
 - Local storage: SQLite
 - Tests: pytest
 
-Technology choices will be confirmed before implementation; this document is a starting plan, not a claim that these modules are already implemented.
+## Run the Phase 2 desktop preview
+
+Requirements: Python 3.10 or newer and Windows (the UI is also suitable for development on other desktop platforms with Qt).
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python -m msr_ai_keyboard
+```
+
+Run tests with:
+
+```powershell
+python -m pytest
+```
+
+See [docs/PHASE_02.md](docs/PHASE_02.md) for the current milestone and limitations.
 
 ## Safety principles
 
@@ -44,4 +61,6 @@ Technology choices will be confirmed before implementation; this document is a s
 
 ## Current status
 
-Repository setup / Phase 01 planning. No application functionality has been implemented yet.
+- Phase 01: repository overview, roadmap, and ignore rules committed.
+- Phase 02: PySide6 desktop shell, chat composer, local message display, and core message model committed.
+- Not implemented yet: LLM/API integration, speech recognition, text-to-speech, system-wide typing, browser automation, and Windows UI automation.
