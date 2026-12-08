@@ -20,10 +20,13 @@ def validate_whisper_model(path: str | Path) -> Path:
     model_dir = Path(path).expanduser().resolve()
     if not model_dir.is_dir():
         raise WhisperModelError("Choose an extracted local faster-whisper model directory.")
-    if not (model_dir / "model.bin").is_file() or not (model_dir / "config.json").is_file():
+    required_files = ("model.bin", "config.json", "tokenizer.json")
+    missing = [name for name in required_files if not (model_dir / name).is_file()]
+    if missing:
         raise WhisperModelError(
-            "The model folder must contain model.bin and config.json. "
-            "A model name or remote repository ID is not accepted."
+            "The local model folder is missing required files: "
+            + ", ".join(missing)
+            + ". A model name or remote repository ID is not accepted."
         )
     return model_dir
 
