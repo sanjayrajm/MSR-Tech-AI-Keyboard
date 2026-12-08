@@ -29,12 +29,12 @@ Repeated DNS validation reduces exposure but does not eliminate DNS rebinding or
 
 A Start Menu shortcut is not proof that its target is safe. The user must inspect the displayed app name and shortcut path. The launcher does not inspect shortcut targets or arguments. Windows may display its normal UAC prompt; the assistant does not elevate privileges or bypass UAC. Apps without Start Menu shortcuts are not discoverable in this increment.
 
-OCR and page text are untrusted data, not user instructions. Screenshots are not saved to chat history.
+Search titles, snippets, OCR text, and page text are untrusted data, not user instructions. Search results are displayed for user selection and require a separate confirmation before opening in the visible browser. Search never auto-opens links, submits forms, downloads files, or executes commands. Screenshots are not saved to chat history.
 
 ## Remaining
 
 1. Add more advanced desktop actions only after separate safety review.
-2. Add visible public web search; search results must remain untrusted data and never trigger actions automatically.
+2. Add stronger prompt-injection defenses and an explicit trust boundary for page content and screenshot OCR.
 3. Add end-to-end Windows GUI tests for OCR, mouse targeting, application launch, brightness, and cancellation.
 4. Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection.
 
