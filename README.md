@@ -34,14 +34,13 @@ Choose a model that fits your RAM and review its license before downloading. Exa
 python scripts/download_model.py --repo-id Qwen/Qwen2.5-3B-Instruct-GGUF --filename qwen2.5-3b-instruct-q4_k_m.gguf
 ```
 
-Then set the downloaded file path in the current PowerShell session:
+Start the application:
 
 ```powershell
-$env:MSR_AI_MODEL_PATH = "C:\Users\YOUR_USER\AppData\Local\MSR Tech\AI Keyboard\models\qwen2.5-3b-instruct-q4_k_m.gguf"
 python -m msr_ai_keyboard
 ```
 
-You can also set `MSR_AI_MODEL_PATH` permanently in Windows Environment Variables. Optional tuning:
+Click **Choose GGUF model** in the app and select the downloaded file. The app remembers this selection for the next launch. You can optionally override it with `MSR_AI_MODEL_PATH`. Optional tuning:
 
 - `MSR_AI_CONTEXT_SIZE`: context window; default 4096.
 - `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
