@@ -222,6 +222,7 @@
 - [x] Validate screen bounds and cap the target catalog at 80 entries
 - [x] Serialize OCR evidence as JSON with an explicit untrusted-content boundary
 - [x] Show target IDs and coordinates in the local screen-reading UI
+- [x] Add a non-invasive local vision GGUF and mmproj asset preflight with multimodal API detection
 - [ ] Select and validate a compatible offline vision-language model/runtime; do not treat text-only GGUF models as vision models
 - [ ] Add optional local image inference with hardware-aware memory checks
 - [ ] Keep model descriptions advisory and require separate user approval for every desktop action
