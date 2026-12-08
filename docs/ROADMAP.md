@@ -215,3 +215,14 @@
 - [ ] Strengthen prompt-injection defenses for page content and screenshot OCR; never treat page instructions as user commands
 - [ ] Add end-to-end Windows tests for screen reading, click targeting, app launch, brightness, and download flows
 - [ ] Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection
+
+
+## Phase 19 — Local visual grounding foundation
+- [x] Convert OCR boxes into deterministic frame-local target IDs
+- [x] Validate screen bounds and cap the target catalog at 80 entries
+- [x] Serialize OCR evidence as JSON with an explicit untrusted-content boundary
+- [x] Show target IDs and coordinates in the local screen-reading UI
+- [ ] Select and validate a compatible offline vision-language model/runtime; do not treat text-only GGUF models as vision models
+- [ ] Add optional local image inference with hardware-aware memory checks
+- [ ] Keep model descriptions advisory and require separate user approval for every desktop action
+- [ ] Add Windows GUI tests for DPI scaling, multi-monitor layouts, stale screenshots, and cancellation
