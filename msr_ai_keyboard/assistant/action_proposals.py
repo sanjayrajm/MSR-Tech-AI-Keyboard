@@ -1,20 +1,30 @@
-"""Strict parser for model-suggested actions; parsing never executes anything."""
+"""Strict parsers for model-suggested actions; parsing never executes anything."""
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass
 
-from msr_ai_keyboard.automation.desktop_controller import DesktopAutomationController, AutomationApproval
+from msr_ai_keyboard.automation.desktop_controller import AutomationApproval, DesktopAutomationController
+from msr_ai_keyboard.browser.controller import BrowserWorkflow, validate_workflow
 
 
 _ACTION_BLOCK = re.compile(r"```msr-action\s*\n(.*?)\n```", re.DOTALL)
 
 
 @dataclass(frozen=True, slots=True)
-class ParsedActionProposal:
+class ParsedTypingProposal:
     visible_text: str
     approval: AutomationApproval
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedBrowserProposal:
+    visible_text: str
+    workflow: BrowserWorkflow
+
+
+ParsedActionProposal = ParsedTypingProposal | ParsedBrowserProposal
 
 
 class ActionProposalError(ValueError):
@@ -22,7 +32,7 @@ class ActionProposalError(ValueError):
 
 
 def parse_action_proposal(reply: str) -> ParsedActionProposal | None:
-    """Extract at most one explicitly marked, narrowly supported action proposal."""
+    """Extract one explicitly marked action and validate it without executing it."""
     matches = list(_ACTION_BLOCK.finditer(reply))
     if not matches:
         return None
@@ -32,13 +42,32 @@ def parse_action_proposal(reply: str) -> ParsedActionProposal | None:
         payload = json.loads(matches[0].group(1))
     except json.JSONDecodeError as exc:
         raise ActionProposalError("The proposed action is not valid JSON.") from exc
-    if not isinstance(payload, dict) or set(payload) != {"action", "text"}:
-        raise ActionProposalError('A proposal must contain exactly "action" and "text".')
-    if payload["action"] != "type_text" or not isinstance(payload["text"], str):
-        raise ActionProposalError("Only the type_text action is supported in this phase.")
+    if not isinstance(payload, dict) or not isinstance(payload.get("action"), str):
+        raise ActionProposalError('A proposal must contain an "action" field.')
+    action = payload["action"]
     try:
-        approval = DesktopAutomationController.approve_text(payload["text"])
+        if action == "type_text":
+            if set(payload) != {"action", "text"} or not isinstance(payload["text"], str):
+                raise ActionProposalError('type_text requires exactly a string "text" field.')
+            result: AutomationApproval | BrowserWorkflow = DesktopAutomationController.approve_text(payload["text"])
+        elif action == "open_url":
+            if set(payload) != {"action", "url"} or not isinstance(payload["url"], str):
+                raise ActionProposalError('open_url requires exactly a string "url" field.')
+            result = validate_workflow(payload["url"])
+        elif action == "fill_field":
+            if set(payload) != {"action", "url", "selector", "value"}:
+                raise ActionProposalError("fill_field requires exactly url, selector, and value fields.")
+            if not all(isinstance(payload[key], str) for key in ("url", "selector", "value")):
+                raise ActionProposalError("Browser proposal fields must all be strings.")
+            result = validate_workflow(payload["url"], payload["selector"], payload["value"])
+        else:
+            raise ActionProposalError(f"Unsupported action: {action}.")
     except (TypeError, ValueError) as exc:
+        if isinstance(exc, ActionProposalError):
+            raise
         raise ActionProposalError(str(exc)) from exc
+
     visible = (reply[:matches[0].start()] + reply[matches[0].end():]).strip()
-    return ParsedActionProposal(visible_text=visible, approval=approval)
+    if isinstance(result, BrowserWorkflow):
+        return ParsedBrowserProposal(visible_text=visible, workflow=result)
+    return ParsedTypingProposal(visible_text=visible, approval=result)
