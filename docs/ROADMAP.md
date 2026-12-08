@@ -22,8 +22,8 @@
 - [ ] Run manual GUI acceptance check on a Windows machine
 
 ## Phase 03 — Backend application services
-- [ ] Define typed command and response contracts
-- [ ] Add provider-independent service interfaces
+- [x] Define typed command and response contracts
+- [x] Add provider-independent service interfaces
 - [ ] Connect the desktop UI to a local application service
 - [ ] Add error handling and structured logging
 
