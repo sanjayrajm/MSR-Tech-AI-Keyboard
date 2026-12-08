@@ -112,7 +112,7 @@ class MainWindow(QMainWindow):
         self.choose_model_button.clicked.connect(self._choose_model)
         top.addWidget(self.choose_model_button, 0, Qt.AlignmentFlag.AlignTop)
         self.download_model_button = QPushButton("Download starter model")
-        self.download_model_button.setToolTip("Download Qwen2.5 3B Instruct Q4_K_M (about 2.1 GB)")
+        self.download_model_button.setToolTip("Download Qwen3 4B Q4_K_M (about 2.5 GB)")
         self.download_model_button.clicked.connect(self._download_starter_model)
         top.addWidget(self.download_model_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
@@ -195,7 +195,7 @@ class MainWindow(QMainWindow):
             return
         self.choose_model_button.setEnabled(False)
         self.download_model_button.setEnabled(False)
-        self.model_badge.setText("●  DOWNLOADING ~2.1 GB")
+        self.model_badge.setText("●  DOWNLOADING ~2.5 GB")
         self._model_download_thread = ModelDownloadThread(STARTER_MODEL, self)
         self._model_download_thread.download_ready.connect(self._on_model_download_ready)
         self._model_download_thread.download_failed.connect(self._on_model_download_error)
