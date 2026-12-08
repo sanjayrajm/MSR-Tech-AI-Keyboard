@@ -90,6 +90,48 @@ class DesktopAutomationController:
             raise ValueError("That shortcut contains a key that is not permitted.")
         return AutomationApproval(action="hotkey", payload="+".join(normalized))
 
+
+    @staticmethod
+    def _validate_mouse_point(x: int, y: int, width: int, height: int) -> None:
+        if any(type(v) is not int for v in (x, y, width, height)):
+            raise ValueError("Mouse coordinates and screen dimensions must be integers.")
+        if width <= 0 or height <= 0 or not (0 <= x < width and 0 <= y < height):
+            raise ValueError("The target coordinate is outside the captured screen.")
+
+    @classmethod
+    def approve_mouse_move(cls, x: int, y: int, width: int, height: int) -> AutomationApproval:
+        import json
+        cls._validate_mouse_point(x, y, width, height)
+        payload = json.dumps({"x": x, "y": y, "width": width, "height": height}, sort_keys=True)
+        return AutomationApproval("mouse_move", payload)
+
+    @classmethod
+    def approve_mouse_click(cls, x: int, y: int, width: int, height: int, button: str = "left") -> AutomationApproval:
+        import json
+        cls._validate_mouse_point(x, y, width, height)
+        button = button.strip().lower()
+        if button not in {"left", "right", "middle"}:
+            raise ValueError("Only left, right, or middle mouse buttons are permitted.")
+        payload = json.dumps({"x": x, "y": y, "width": width, "height": height, "button": button}, sort_keys=True)
+        return AutomationApproval("mouse_click", payload)
+
+    @classmethod
+    def _validate_mouse_approval(cls, approval: AutomationApproval) -> dict:
+        import json
+        try:
+            data = json.loads(approval.payload)
+            cls._validate_mouse_point(data["x"], data["y"], data["width"], data["height"])
+        except (TypeError, ValueError, KeyError) as exc:
+            raise AutomationDenied("The mouse approval payload is invalid.") from exc
+        expected = {"x", "y", "width", "height"}
+        if approval.action == "mouse_click":
+            expected.add("button")
+            if data.get("button") not in {"left", "right", "middle"}:
+                raise AutomationDenied("The mouse button is not permitted.")
+        if set(data) != expected:
+            raise AutomationDenied("The mouse approval contains unexpected fields.")
+        return data
+
     def execute(self, approval: AutomationApproval) -> None:
         """Execute one approval exactly once; the UI must obtain consent first."""
         if not isinstance(approval, AutomationApproval):
@@ -102,6 +144,12 @@ class DesktopAutomationController:
             validated = self.approve_key(approval.payload)
         elif approval.action == "hotkey":
             validated = self.approve_hotkey(*approval.payload.split("+"))
+        elif approval.action in {"mouse_move", "mouse_click"}:
+            data = self._validate_mouse_approval(approval)
+            if approval.action == "mouse_move":
+                validated = self.approve_mouse_move(data["x"], data["y"], data["width"], data["height"])
+            else:
+                validated = self.approve_mouse_click(data["x"], data["y"], data["width"], data["height"], data["button"])
         else:
             raise AutomationDenied("This desktop automation action is not supported.")
         if validated != approval:
@@ -109,7 +157,19 @@ class DesktopAutomationController:
 
         self._consumed_approvals.add(approval)
         keyboard = self._keyboard()
-        if approval.action == "type_text":
+        if approval.action.startswith("mouse_"):
+            data = self._validate_mouse_approval(approval)
+            try:
+                current_size = keyboard.size()
+            except Exception as exc:
+                raise AutomationRuntimeUnavailable(f"Could not verify current screen size: {exc}") from exc
+            if tuple(current_size) != (data["width"], data["height"]):
+                raise AutomationDenied("The screen dimensions changed after capture. Read the screen again before acting.")
+            if approval.action == "mouse_move":
+                keyboard.moveTo(data["x"], data["y"], duration=0.15)
+            else:
+                keyboard.click(data["x"], data["y"], clicks=1, button=data["button"])
+        elif approval.action == "type_text":
             keyboard.write(approval.payload, interval=0.01)
         elif approval.action == "press_key":
             keyboard.press(approval.payload)
