@@ -28,7 +28,7 @@ Repeated DNS validation reduces exposure but does not completely eliminate DNS r
 
 ## Validation status
 
-The DNS guard and unit tests are committed. The desktop perception and interaction items above are planned, not yet implemented. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
+The DNS guard, local screen OCR implementation, and their unit tests are committed. Mouse movement/clicking, application launching, brightness control, and download workflows remain planned. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
 
 
 ## Screen reading increment
