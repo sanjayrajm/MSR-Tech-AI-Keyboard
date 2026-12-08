@@ -15,9 +15,11 @@
 - [x] Render user messages locally without pretending an AI service is connected
 - [x] Add disabled microphone placeholder with Phase 4 explanation
 - [x] Add UI-independent message model and unit tests
+- [x] Add desktop UI smoke tests
+- [x] Add Windows GitHub Actions CI for Python 3.11 and 3.12
 - [x] Document Windows setup, run commands, and current limitations
-- [ ] Run GUI smoke test on a Windows machine
-- [ ] Run pytest in the target Windows environment and fix any platform-specific issues
+- [ ] Confirm Windows CI test run passes
+- [ ] Run manual GUI acceptance check on a Windows machine
 
 ## Phase 03 — Backend application services
 - [ ] Define typed command and response contracts
