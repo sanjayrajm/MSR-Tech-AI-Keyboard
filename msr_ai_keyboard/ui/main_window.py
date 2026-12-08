@@ -1,5 +1,6 @@
 """Main PySide6 chat window with local conversation persistence."""
 from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -21,6 +22,7 @@ from msr_ai_keyboard.browser.controller import (
     validate_workflow,
 )
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
+from msr_ai_keyboard.ui.file_download_thread import FileDownloadThread
 from msr_ai_keyboard.automation.app_launcher import ApprovedAppLauncher, find_installed_apps
 from msr_ai_keyboard.automation.brightness_controller import (
     BrightnessError,
@@ -93,6 +95,7 @@ class MainWindow(QMainWindow):
         self._tts_thread: TextToSpeechThread | None = None
         self._automation_thread: AutomationThread | None = None
         self._browser_thread: BrowserAutomationThread | None = None
+        self._file_download_thread: FileDownloadThread | None = None
         self._screen_thread: ScreenReadThread | None = None
         self._screen_query = ""
         self._screen_destination_query = ""
@@ -200,6 +203,14 @@ class MainWindow(QMainWindow):
         self.browser_button.setToolTip("Open and inspect a public website, or fill a permitted text field with confirmation.")
         self.browser_button.clicked.connect(self._start_browser_workflow)
         top.addWidget(self.browser_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.download_file_button = QPushButton("Download file")
+        self.download_file_button.setToolTip("Download one public HTTPS file only after confirming its exact URL and destination.")
+        self.download_file_button.clicked.connect(self._start_file_download)
+        top.addWidget(self.download_file_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.cancel_download_button = QPushButton("Cancel download")
+        self.cancel_download_button.setEnabled(False)
+        self.cancel_download_button.clicked.connect(self._cancel_file_download)
+        top.addWidget(self.cancel_download_button, 0, Qt.AlignmentFlag.AlignTop)
         self.screen_read_button = QPushButton("Read screen")
         self.screen_read_button.setToolTip("Capture the screen only when clicked and read visible text locally with OCR.")
         self.screen_read_button.clicked.connect(self._read_screen)
@@ -530,6 +541,86 @@ class MainWindow(QMainWindow):
         self._browser_thread.finished.connect(self._on_browser_thread_finished)
         self._browser_thread.finished.connect(self._browser_thread.deleteLater)
         self._browser_thread.start()
+
+    def _start_file_download(self) -> None:
+        if self._file_download_thread is not None and self._file_download_thread.isRunning():
+            self.status_label.setText("A file download is already running.")
+            return
+        url, accepted = QInputDialog.getText(
+            self, "Download public file", "HTTPS file URL (public websites only):"
+        )
+        if not accepted:
+            return
+        url = url.strip()
+        if not url.lower().startswith("https://"):
+            QMessageBox.warning(self, "Download rejected", "Only HTTPS download URLs are supported.")
+            return
+        folder = QFileDialog.getExistingDirectory(
+            self, "Choose download destination folder", str(Path.home())
+        )
+        if not folder:
+            return
+        filename, accepted = QInputDialog.getText(
+            self, "Choose exact filename", "Save the downloaded bytes as (include extension):"
+        )
+        if not accepted:
+            return
+        filename = filename.strip()
+        if not filename or filename in {".", ".."} or Path(filename).name != filename:
+            QMessageBox.warning(self, "Invalid filename", "Enter one filename only, without folder paths.")
+            return
+        destination = Path(folder) / filename
+        if destination.exists() or destination.is_symlink():
+            QMessageBox.warning(
+                self, "Destination already exists",
+                "Overwrite is disabled. Choose a new filename or another folder.",
+            )
+            return
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Approve exact file download")
+        confirmation.setText("Download this file to the exact destination shown below?")
+        confirmation.setInformativeText(
+            f"Source URL:\\n{url}\\n\\nDestination:\\n{destination}\\n\\n"
+            "Only HTTPS is allowed. Public DNS addresses are checked, redirects are rechecked, "
+            "and downloads are limited to 100 MB. Existing files are never overwritten. "
+            "The downloaded file will not be opened or executed."
+        )
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            return
+        self.download_file_button.setEnabled(False)
+        self.cancel_download_button.setEnabled(True)
+        self.status_label.setText("Checking the public HTTPS destination and starting the approved download…")
+        self._file_download_thread = FileDownloadThread(url, str(destination), parent=self)
+        self._file_download_thread.completed.connect(self._on_file_download_completed)
+        self._file_download_thread.failed.connect(self._on_file_download_failed)
+        self._file_download_thread.progress.connect(self.status_label.setText)
+        self._file_download_thread.finished.connect(self._on_file_download_thread_finished)
+        self._file_download_thread.finished.connect(self._file_download_thread.deleteLater)
+        self._file_download_thread.start()
+
+    def _cancel_file_download(self) -> None:
+        if self._file_download_thread is not None and self._file_download_thread.isRunning():
+            self._file_download_thread.cancel()
+            self.cancel_download_button.setEnabled(False)
+            self.status_label.setText("Cancelling download…")
+
+    def _on_file_download_completed(self, path: str) -> None:
+        self.status_label.setText("File downloaded to the approved destination.")
+        QMessageBox.information(self, "Download complete", f"Saved file:\\n{path}\\n\\nIt was not opened or executed.")
+
+    def _on_file_download_failed(self, message: str) -> None:
+        self.status_label.setText(f"Download failed: {message}")
+        QMessageBox.warning(self, "File download", message)
+
+    def _on_file_download_thread_finished(self) -> None:
+        self._file_download_thread = None
+        self.download_file_button.setEnabled(True)
+        self.cancel_download_button.setEnabled(False)
 
     def _on_browser_finished(self, page_text: str) -> None:
         self.status_label.setText("Browser workflow finished. Page text was not saved to chat history.")
