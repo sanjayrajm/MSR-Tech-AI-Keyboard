@@ -12,9 +12,9 @@ class ModelSpec:
 
 
 STARTER_MODEL = ModelSpec(
-    name="Qwen2.5 3B Instruct · Q4_K_M",
-    repo_id="Qwen/Qwen2.5-3B-Instruct-GGUF",
-    filename="qwen2.5-3b-instruct-q4_k_m.gguf",
-    approximate_size="About 2.1 GB",
-    description="A compact general-purpose chat model. Check its model license and hardware needs before downloading.",
+    name="Qwen3 4B · Q4_K_M",
+    repo_id="Qwen/Qwen3-4B-GGUF",
+    filename="Qwen3-4B-Q4_K_M.gguf",
+    approximate_size="About 2.5 GB",
+    description="A compact multilingual general-purpose model under Apache-2.0. Check hardware needs before downloading.",
 )
