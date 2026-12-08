@@ -70,9 +70,9 @@ class MainWindow(QMainWindow):
         product.setObjectName("muted")
         product.setStyleSheet("letter-spacing: 2px; font-size: 10px; font-weight: 700;")
         side.addWidget(product)
-        new_chat = QPushButton("＋   New conversation")
-        new_chat.clicked.connect(self._new_chat)
-        side.addWidget(new_chat)
+        self.new_chat_button = QPushButton("＋   New conversation")
+        self.new_chat_button.clicked.connect(self._new_chat)
+        side.addWidget(self.new_chat_button)
         history_label = QLabel("RECENT")
         history_label.setObjectName("muted")
         history_label.setStyleSheet("font-size: 10px; font-weight: 700; letter-spacing: 1px;")
@@ -160,7 +160,7 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(card)
         layout.setContentsMargins(16, 12, 16, 13)
         layout.setSpacing(7)
-        label = QLabel("YOU" if role == "user" else "MSR AI · PREVIEW")
+        label = QLabel("YOU" if role == "user" else "MSR AI")
         label.setObjectName("role")
         body = QLabel(text)
         body.setObjectName("messageText")
@@ -195,6 +195,7 @@ class MainWindow(QMainWindow):
 
         self.input.setEnabled(False)
         self.send_button.setEnabled(False)
+        self.new_chat_button.setEnabled(False)
         self.send_button.setText("Thinking…")
         self._ai_thread = AIReplyThread(self.ai_provider, tuple(self.messages), self)
         self._ai_thread.reply_ready.connect(self._on_ai_reply)
@@ -218,10 +219,13 @@ class MainWindow(QMainWindow):
         self._ai_thread = None
         self.input.setEnabled(True)
         self.send_button.setEnabled(True)
+        self.new_chat_button.setEnabled(True)
         self.send_button.setText("Send  ➤")
         self.input.setFocus()
 
     def _new_chat(self) -> None:
+        if self._ai_thread is not None and self._ai_thread.isRunning():
+            return
         self.messages.clear()
         while self.message_layout.count() > 1:
             item = self.message_layout.takeAt(0)
