@@ -105,3 +105,15 @@
 - [ ] Verify native llama.cpp, Qt, Vosk, Piper, and Playwright libraries in packaged Windows build
 - [ ] Run clean Windows 10/11 x64 install, upgrade, launch, and uninstall acceptance tests
 - [ ] Publish first validated signed release and review dependency notices
+
+
+## Phase 11 — Windows release validation
+- [x] Add command-line diagnostics for packaged application runtime imports
+- [x] Add strict checks for all optional native/runtime dependencies
+- [x] Verify bundled Chromium can launch headlessly in strict mode
+- [x] Run tests and syntax checks in the release workflow before packaging
+- [x] Bundle Playwright Chromium binaries in the Windows onedir output
+- [x] Run the frozen executable smoke test before creating the installer
+- [ ] Validate a clean Windows 10/11 installation without Python
+- [ ] Test real GGUF inference, microphone, TTS, keyboard, and browser workflows
+- [ ] Verify upgrade/uninstall preserves user data and review dependency notices
