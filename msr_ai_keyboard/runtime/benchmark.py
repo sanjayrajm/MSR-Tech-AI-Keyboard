@@ -18,6 +18,7 @@ def benchmark_model(
     threads: int = 0,
     gpu_layers: int = 0,
     max_tokens: int = 128,
+    prompt: str = "Explain what an algorithm is in two short sentences.",
     model_factory: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     path = Path(model_path).expanduser().resolve()
@@ -31,6 +32,8 @@ def benchmark_model(
         raise BenchmarkError("GPU layers must be between 0 and 999.")
     if max_tokens < 1 or max_tokens > 2048:
         raise BenchmarkError("Maximum output tokens must be between 1 and 2048.")
+    if not prompt.strip() or len(prompt) > 4000:
+        raise BenchmarkError("Prompt must contain 1 to 4000 characters.")
 
     if model_factory is None:
         try:
@@ -56,7 +59,6 @@ def benchmark_model(
         ) from exc
     load_seconds = perf_counter() - started
 
-    prompt = "Explain what an algorithm is in two short sentences."
     started = perf_counter()
     try:
         response = model.create_chat_completion(
