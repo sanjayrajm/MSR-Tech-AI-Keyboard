@@ -97,3 +97,16 @@ def test_search_redirect_rejects_http_downgrade():
     request = Request("https://html.duckduckgo.com/html/")
     with pytest.raises(SearchError, match="remain on HTTPS"):
         handler.redirect_request(request, None, 302, "Found", {}, "http://example.com/unsafe")
+
+
+
+def test_parser_unwraps_absolute_duckduckgo_redirect():
+    html = """
+    <a class="result__a" href="https://duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.example.org%2Fguide">Guide</a>
+    """
+    assert parse_search_results(html)[0].url == "https://docs.example.org/guide"
+
+
+def test_parser_accepts_protocol_relative_public_result():
+    html = '<a class="result__a" href="//example.com/article">Article</a>'
+    assert parse_search_results(html)[0].url == "https://example.com/article"
