@@ -175,6 +175,20 @@
 - [x] Never execute a proposal while parsing or rendering the assistant response
 - [x] Show the exact proposed text in a separate confirmation dialog; default to Cancel
 - [x] Reuse the existing one-use approval object, three-second target-app handoff, and cancellation flow
-- [ ] Add safe browser proposal routing and a second explicit confirmation for submissions
+- [x] Add explicit approval for model-proposed public URL navigation
+- [x] Add explicit approval for model-proposed visible text-field filling
+- [x] Keep model-proposed form submission unsupported; manual workflow retains its separate confirmation
+- [ ] Add robust DNS/IP protections before expanding browser proposal capabilities
 - [ ] Add model prompt guidance and end-to-end GUI tests on Windows
 - [ ] Verify Windows CI and test the full approval/cancellation flow on target hardware
+
+
+## Phase 17 — User-approved browser action proposals
+- [x] Extend the strict action parser with `open_url` and `fill_field` schemas
+- [x] Reuse existing browser URL/workflow validation and the isolated visible browser worker
+- [x] Show exact URL, selector, and fill value in a Cancel-default approval dialog
+- [x] Keep model-proposed form submission unsupported
+- [x] Test valid proposals, malformed schemas, unsafe URL literals, and invalid form fields
+- [ ] Add DNS resolution/rebinding defenses before claiming private-network protection for hostnames
+- [ ] Test navigation and harmless form-fill approval/cancellation in the Windows GUI
+- [ ] Add model prompt guidance and end-to-end UI tests
