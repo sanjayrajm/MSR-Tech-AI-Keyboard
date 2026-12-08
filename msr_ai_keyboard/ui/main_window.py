@@ -566,6 +566,60 @@ class MainWindow(QMainWindow):
         self._screen_thread.start()
 
     def _on_screen_read_ready(self, result: ScreenReadResult) -> None:
+        if self._screen_action:
+            matches = find_screen_text(result, self._screen_query)
+            if not matches:
+                QMessageBox.information(self, "Target not found", f'No visible text matched "{self._screen_query}".')
+                self.status_label.setText("No matching screen target found.")
+                return
+            choices = [
+                f'"{item.text}" at ({item.center[0]}, {item.center[1]})'
+                for item in matches[:20]
+            ]
+            choice, accepted = QInputDialog.getItem(
+                self, "Choose screen target", "Select the exact OCR match:", choices, 0, False
+            )
+            if not accepted:
+                self.status_label.setText("Target selection cancelled.")
+                return
+            target = matches[choices.index(choice)]
+            x, y = target.center
+            try:
+                if self._screen_action == "move":
+                    approval = DesktopAutomationController.approve_mouse_move(x, y, result.width, result.height)
+                    action_text = "Move the mouse pointer"
+                else:
+                    approval = DesktopAutomationController.approve_mouse_click(x, y, result.width, result.height)
+                    action_text = "Click once with the left mouse button"
+            except ValueError as exc:
+                QMessageBox.warning(self, "Invalid screen target", str(exc))
+                return
+            confirmation = QMessageBox(self)
+            confirmation.setIcon(QMessageBox.Icon.Warning)
+            confirmation.setWindowTitle("Approve desktop mouse action")
+            confirmation.setText(f"{action_text} at the OCR-detected target?")
+            confirmation.setInformativeText(
+                f"Target text: {target.text}\nCoordinates: ({x}, {y})\n"
+                f"Captured screen: {result.width} × {result.height}\n"
+                "The action runs once after a 3-second countdown. Cancel if the screen changes."
+            )
+            confirmation.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+            )
+            confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+            if confirmation.exec() != QMessageBox.StandardButton.Yes:
+                self.status_label.setText("Mouse action cancelled.")
+                return
+            self._pending_automation = approval
+            self.type_into_app_button.setEnabled(False)
+            self.locate_move_button.setEnabled(False)
+            self.locate_click_button.setEnabled(False)
+            self.cancel_automation_button.setEnabled(True)
+            self.status_label.setText(
+                f"Approved once. Mouse action at ({x}, {y}) in 3 seconds. Press Cancel to stop."
+            )
+            self._automation_timer.start(3000)
+            return
         lines = [f"Screen size: {result.width} × {result.height} pixels"]
         if self._screen_query:
             matches = find_screen_text(result, self._screen_query)
@@ -599,6 +653,8 @@ class MainWindow(QMainWindow):
     def _on_screen_read_finished(self) -> None:
         self._screen_thread = None
         self.screen_read_button.setEnabled(True)
+        self.locate_move_button.setEnabled(True)
+        self.locate_click_button.setEnabled(True)
 
     def _request_keyboard_typing(self) -> None:
         if self._automation_thread is not None and self._automation_thread.isRunning():
