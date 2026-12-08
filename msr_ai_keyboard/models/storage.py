@@ -90,3 +90,32 @@ def save_speech_model_path(path: str | Path) -> Path:
         encoding="utf-8",
     )
     return model
+
+
+def selected_tts_model_path() -> Path | None:
+    """Read the last selected local Piper voice model."""
+    settings_file = application_data_directory() / "tts_settings.json"
+    if not settings_file.is_file():
+        return None
+    try:
+        data = json.loads(settings_file.read_text(encoding="utf-8"))
+        value = data.get("tts_model_path")
+        if not isinstance(value, str) or not value.strip():
+            return None
+        candidate = Path(value).expanduser()
+        return candidate if candidate.is_file() and Path(f"{candidate}.json").is_file() else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def save_tts_model_path(path: str | Path) -> Path:
+    """Validate and persist a Piper ONNX voice model path."""
+    from msr_ai_keyboard.speech.piper_engine import validate_voice_model
+
+    model = validate_voice_model(path)
+    settings_file = application_data_directory() / "tts_settings.json"
+    settings_file.write_text(
+        json.dumps({"tts_model_path": str(model)}, indent=2),
+        encoding="utf-8",
+    )
+    return model
