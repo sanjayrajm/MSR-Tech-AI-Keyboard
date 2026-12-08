@@ -29,6 +29,8 @@ from msr_ai_keyboard.models.storage import (
     selected_speech_model_path,
     save_tts_model_path,
     selected_tts_model_path,
+    save_whisper_model_path,
+    selected_whisper_model_path,
 )
 from msr_ai_keyboard.models.catalog import STARTER_MODEL
 from msr_ai_keyboard.providers.base import AIProvider
@@ -37,6 +39,7 @@ from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
 from msr_ai_keyboard.ui.speech_recognition_thread import SpeechRecognitionThread
 from msr_ai_keyboard.ui.text_to_speech_thread import TextToSpeechThread
+from msr_ai_keyboard.ui.whisper_recognition_thread import WhisperRecognitionThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -75,6 +78,7 @@ class MainWindow(QMainWindow):
         self._model_load_thread: ModelLoadThread | None = None
         self._model_download_thread: ModelDownloadThread | None = None
         self._speech_thread: SpeechRecognitionThread | None = None
+        self._whisper_thread: WhisperRecognitionThread | None = None
         self._tts_thread: TextToSpeechThread | None = None
         self._automation_thread: AutomationThread | None = None
         self._browser_thread: BrowserAutomationThread | None = None
@@ -84,6 +88,7 @@ class MainWindow(QMainWindow):
         self._automation_timer.timeout.connect(self._execute_pending_automation)
         self.tts_model_path = selected_tts_model_path()
         self.speech_model_path = selected_speech_model_path()
+        self.whisper_model_path = selected_whisper_model_path()
         self.messages: list[ChatMessage] = []
         conversations = self.chat_store.list_conversations()
         self.conversation_id = (
@@ -235,17 +240,59 @@ class MainWindow(QMainWindow):
             self.mic_button.setEnabled(False)
             self._speech_thread.stop()
             return
+        if self._whisper_thread is not None and self._whisper_thread.isRunning():
+            self.status_label.setText("Stopping recording; Whisper will transcribe locally…")
+            self.mic_button.setText("…")
+            self.mic_button.setEnabled(False)
+            self._whisper_thread.stop()
+            return
+
+        engine, accepted = QInputDialog.getItem(
+            self, "Offline voice input", "Choose recognition engine:",
+            ["Whisper — multilingual / Tamil", "Vosk — lightweight live transcription"], 0, False
+        )
+        if not accepted:
+            return
+
+        if engine.startswith("Whisper"):
+            if self.whisper_model_path is None:
+                folder = QFileDialog.getExistingDirectory(
+                    self, "Select extracted faster-whisper model folder", ""
+                )
+                if not folder:
+                    self.status_label.setText("Select a local Whisper model folder to continue.")
+                    return
+                try:
+                    self.whisper_model_path = save_whisper_model_path(folder)
+                except (OSError, ValueError) as exc:
+                    self.status_label.setText(str(exc))
+                    return
+            language, accepted = QInputDialog.getItem(
+                self, "Whisper language", "Choose spoken language:",
+                ["Auto detect", "Tamil", "English", "Hindi"], 0, False
+            )
+            if not accepted:
+                return
+            language_code = {"Auto detect": None, "Tamil": "ta", "English": "en", "Hindi": "hi"}[language]
+            self._whisper_thread = WhisperRecognitionThread(
+                self.whisper_model_path, language=language_code, parent=self
+            )
+            self._whisper_thread.transcript_ready.connect(self._on_speech_transcript)
+            self._whisper_thread.recognition_error.connect(self._on_speech_error)
+            self._whisper_thread.finished.connect(self._on_whisper_finished)
+            self._whisper_thread.finished.connect(self._whisper_thread.deleteLater)
+            self.mic_button.setText("■")
+            self.mic_button.setToolTip("Stop recording; local Whisper transcription starts after stopping.")
+            self.status_label.setText("Recording… Speak, then press Stop to transcribe locally.")
+            self._whisper_thread.start()
+            return
 
         if self.speech_model_path is None:
             folder = QFileDialog.getExistingDirectory(
-                self,
-                "Select extracted offline Vosk model folder",
-                "",
+                self, "Select extracted offline Vosk model folder", ""
             )
             if not folder:
-                self.status_label.setText(
-                    "Choose an extracted Vosk model folder to enable offline voice input."
-                )
+                self.status_label.setText("Choose an extracted Vosk model folder to enable voice input.")
                 return
             try:
                 self.speech_model_path = save_speech_model_path(folder)
@@ -260,8 +307,16 @@ class MainWindow(QMainWindow):
         self._speech_thread.finished.connect(self._speech_thread.deleteLater)
         self.mic_button.setText("■")
         self.mic_button.setToolTip("Stop microphone recording")
-        self.status_label.setText("Listening… Speak clearly; click Stop when finished.")
+        self.status_label.setText("Listening with Vosk… Speak clearly; click Stop when finished.")
         self._speech_thread.start()
+
+    def _on_whisper_finished(self) -> None:
+        self._whisper_thread = None
+        self.mic_button.setText("🎙")
+        self.mic_button.setEnabled(True)
+        self.mic_button.setToolTip("Choose Whisper or Vosk for offline microphone transcription.")
+        if self.status_label.text().startswith(("Recording", "Stopping", "Transcribing")):
+            self.status_label.setText("Voice session ended. Review the transcript before sending.")
 
     def _on_speech_transcript(self, transcript: str) -> None:
         current = self.input.text().strip()
@@ -532,6 +587,9 @@ class MainWindow(QMainWindow):
         if self._tts_thread is not None and self._tts_thread.isRunning():
             self._tts_thread.stop()
             self._tts_thread.wait()
+        if self._whisper_thread is not None and self._whisper_thread.isRunning():
+            self._whisper_thread.stop()
+            self._whisper_thread.wait(35000)
         super().closeEvent(event)
 
     def _refresh_history(self) -> None:
