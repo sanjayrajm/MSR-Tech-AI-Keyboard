@@ -33,12 +33,14 @@
 - [x] Add in-process llama.cpp GGUF inference adapter (no Ollama server)
 - [x] Add per-user local model storage and GGUF validation
 - [x] Add public GGUF model download utility
+- [x] Add in-app GGUF file picker and background model loading
+- [x] Remember selected model between launches
 - [x] Connect local model provider to the desktop chat
 - [x] Add local runtime setup guidance and architecture documentation
 - [x] Add tests for local model validation and provider role mapping
 - [ ] Build and test the embedded inference dependency on Windows
 - [ ] Download a compatible GGUF model and verify a real local response
-- [ ] Add a graphical model manager and first-run setup wizard
+- [ ] Add in-app model download/catalog UI and first-run setup wizard
 
 ## Later phases
 See the full module sequence in the root README. Each phase must have tests and documentation before integration.
