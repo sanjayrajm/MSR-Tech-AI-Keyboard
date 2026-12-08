@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication
 
 from msr_ai_keyboard.core.logging_config import configure_logging
 from msr_ai_keyboard.providers.local import LocalAIProvider
+from msr_ai_keyboard.models.storage import selected_model_path
 from msr_ai_keyboard.runtime.local_engine import LocalModelError, LocalRuntimeUnavailable
 from msr_ai_keyboard.ui.main_window import MainWindow
 
@@ -13,7 +14,7 @@ from msr_ai_keyboard.ui.main_window import MainWindow
 def main() -> int:
     logger = configure_logging()
     provider = None
-    model_path = os.getenv("MSR_AI_MODEL_PATH", "").strip()
+    model_path = os.getenv("MSR_AI_MODEL_PATH", "").strip() or str(selected_model_path() or "")
 
     if model_path:
         try:
