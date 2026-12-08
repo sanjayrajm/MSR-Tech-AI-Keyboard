@@ -143,7 +143,7 @@ class LocalScreenReader:
                 )
             except (TypeError, ValueError, IndexError):
                 continue
-            if confidence < self._minimum_confidence or box_width <= 0 or box_height <= 0:
+            if (\n                confidence < self._minimum_confidence\n                or box_width <= 0\n                or box_height <= 0\n                or x < 0\n                or y < 0\n                or x + box_width > width\n                or y + box_height > height\n            ):
                 continue
             lines.setdefault(key, []).append(
                 (text, x, y, box_width, box_height, confidence)
