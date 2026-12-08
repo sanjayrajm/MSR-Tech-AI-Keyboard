@@ -1,12 +1,13 @@
 """Main PySide6 chat window for the first frontend milestone."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
     QVBoxLayout, QWidget)
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.providers.base import AIProvider
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
+from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -39,6 +40,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.ai_provider = ai_provider
         self._ai_thread: AIReplyThread | None = None
+        self._model_load_thread: ModelLoadThread | None = None
         self.setWindowTitle("MSR Tech AI Keyboard")
         self.resize(1180, 760)
         self.setMinimumSize(850, 600)
@@ -99,9 +101,12 @@ class MainWindow(QMainWindow):
         title_col.addWidget(subtitle)
         top.addLayout(title_col)
         top.addStretch(1)
-        badge = QLabel("●  LOCAL MODEL READY" if self.ai_provider is not None else "●  MODEL SETUP")
-        badge.setStyleSheet("color: #f5b544; background: #332816; padding: 8px 11px; border-radius: 10px; font-size: 10px; font-weight: 800;")
-        top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
+        self.model_badge = QLabel("●  LOCAL MODEL READY" if self.ai_provider is not None else "●  MODEL SETUP")
+        self.model_badge.setStyleSheet("color: #f5b544; background: #332816; padding: 8px 11px; border-radius: 10px; font-size: 10px; font-weight: 800;")
+        top.addWidget(self.model_badge, 0, Qt.AlignmentFlag.AlignTop)
+        self.choose_model_button = QPushButton("Choose GGUF model")
+        self.choose_model_button.clicked.connect(self._choose_model)
+        top.addWidget(self.choose_model_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -144,6 +149,40 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
         QShortcut(QKeySequence("Ctrl+N"), self, activated=self._new_chat)
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
+
+    def _choose_model(self) -> None:
+        if self._model_load_thread is not None and self._model_load_thread.isRunning():
+            return
+        model_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Choose a local GGUF model",
+            "",
+            "GGUF models (*.gguf)",
+        )
+        if not model_path:
+            return
+
+        self.choose_model_button.setEnabled(False)
+        self.model_badge.setText("●  LOADING MODEL")
+        self._model_load_thread = ModelLoadThread(model_path, self)
+        self._model_load_thread.model_ready.connect(self._on_model_ready)
+        self._model_load_thread.load_failed.connect(self._on_model_load_error)
+        self._model_load_thread.finished.connect(self._on_model_load_finished)
+        self._model_load_thread.finished.connect(self._model_load_thread.deleteLater)
+        self._model_load_thread.start()
+
+    def _on_model_ready(self, provider: AIProvider) -> None:
+        self.ai_provider = provider
+        self.model_badge.setText("●  LOCAL MODEL READY")
+        self._append_assistant_message("Local AI model loaded successfully. You can now chat offline.")
+
+    def _on_model_load_error(self, message: str) -> None:
+        self.model_badge.setText("●  MODEL SETUP")
+        self._append_assistant_message(message)
+
+    def _on_model_load_finished(self) -> None:
+        self._model_load_thread = None
+        self.choose_model_button.setEnabled(True)
 
     def _show_welcome(self) -> None:
         self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. Download a GGUF model and set MSR_AI_MODEL_PATH to enable private, local AI replies. No API key is needed.")
