@@ -11,7 +11,8 @@ cloud AI API.
 
 - Provider-independent AI interface.
 - In-process GGUF inference adapter.
-- Local model directory and GGUF validation.
+- Local model directory, GGUF validation, and remembered model selection.
+- In-app GGUF file picker and background model loading so the window stays responsive.
 - Public Hugging Face GGUF download utility.
 - Environment-based local model selection and runtime tuning.
 - No API key is required or read by the application.
@@ -34,7 +35,7 @@ stored in Git.
 
 ## Not yet complete
 
-- First-run model manager and model picker UI.
+- In-app model downloading/catalog UI (model file picker is implemented).
 - Verified model catalog with licenses and hardware requirements.
 - GPU backend selection and hardware-specific builds.
 - Persistent local conversation history.
