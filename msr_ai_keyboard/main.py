@@ -1,17 +1,44 @@
 """Application entry point for the standalone local AI desktop app."""
+from __future__ import annotations
+
+import argparse
+import json
 import os
 import sys
 
-from PySide6.QtWidgets import QApplication
 
-from msr_ai_keyboard.core.logging_config import configure_logging
-from msr_ai_keyboard.providers.local import LocalAIProvider
-from msr_ai_keyboard.models.storage import selected_model_path
-from msr_ai_keyboard.runtime.local_engine import LocalModelError, LocalRuntimeUnavailable
-from msr_ai_keyboard.ui.main_window import MainWindow
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="MSR Tech AI Keyboard")
+    parser.add_argument(
+        "--packaging-smoke-test",
+        action="store_true",
+        help="Import-check packaged runtime dependencies and exit.",
+    )
+    parser.add_argument(
+        "--require-optional",
+        action="store_true",
+        help="Fail the packaging smoke test if any optional runtime is unavailable.",
+    )
+    args = parser.parse_args(argv)
 
+    if args.packaging_smoke_test:
+        from msr_ai_keyboard.diagnostics import run_packaging_smoke_test
 
-def main() -> int:
+        code, results = run_packaging_smoke_test(require_optional=args.require_optional)
+        print(json.dumps(results, indent=2))
+        return code
+
+    if args.require_optional:
+        parser.error("--require-optional requires --packaging-smoke-test")
+
+    from PySide6.QtWidgets import QApplication
+
+    from msr_ai_keyboard.core.logging_config import configure_logging
+    from msr_ai_keyboard.models.storage import selected_model_path
+    from msr_ai_keyboard.providers.local import LocalAIProvider
+    from msr_ai_keyboard.runtime.local_engine import LocalModelError, LocalRuntimeUnavailable
+    from msr_ai_keyboard.ui.main_window import MainWindow
+
     logger = configure_logging()
     provider = None
     model_path = os.getenv("MSR_AI_MODEL_PATH", "").strip() or str(selected_model_path() or "")
@@ -39,7 +66,7 @@ def main() -> int:
             extra={"event": "local_model_not_selected", "provider": "embedded-llama.cpp"},
         )
 
-    app = QApplication(sys.argv)
+    app = QApplication(sys.argv if argv is None else [sys.argv[0], *argv])
     app.setApplicationName("MSR Tech AI Keyboard")
     app.setOrganizationName("MSR Tech")
     app.setStyle("Fusion")
