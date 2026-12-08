@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 18 expands the assistant toward a user-supervised desktop agent: screen reading, OCR target discovery, approved mouse interaction, installed-app launching, brightness control, and controlled web/download workflows.
+Phase 18 expands the assistant toward a user-supervised desktop agent: screen reading, OCR target discovery, approved mouse interaction, installed-app launching, brightness control, approved scrolling, allowlisted keyboard shortcuts, and controlled web/download workflows.
 
 ## Implemented
 
@@ -12,6 +12,8 @@ Phase 18 expands the assistant toward a user-supervised desktop agent: screen re
 - Installed applications are discovered only as .lnk files beneath the per-user and all-users Windows Start Menu Programs folders.
 - Windows WMI brightness capability detection reads the current level and the exact levels reported as supported by the display.
 - The brightness UI requires a separate Cancel-default confirmation before applying one change. The controller rechecks the current level and supported target immediately before applying it.
+- Vertical scrolling is limited to 1–10 wheel notches in either direction, requires explicit confirmation, and acts only at the pointer position after a cancellable three-second countdown.
+- Keyboard shortcuts are restricted to Ctrl+F, Ctrl+L, Ctrl+T, Ctrl+Tab, Ctrl+Shift+Tab, Alt+Tab, and Ctrl+S. Each requires explicit selection, Cancel-default confirmation, and one-use approval.
 - App search is local and case-insensitive, with exact name matches ranked first.
 - The launcher UI lets the user select the exact shortcut and shows its full path in a Cancel-default confirmation.
 - A one-use approval is bound to the selected shortcut, which is revalidated immediately before launch. Windows opens the .lnk shortcut; no arbitrary executable path or command string is accepted.
@@ -30,7 +32,7 @@ OCR and page text are untrusted data, not user instructions. Screenshots are not
 
 ## Remaining
 
-1. Add approved scroll and expanded keyboard actions.
+1. Add drag and more advanced desktop actions only after separate safety review.
 2. Add visible web search and download-only workflows. Downloads must remain disabled until the exact file and destination are approved.
 3. Add end-to-end Windows GUI tests for OCR, mouse targeting, application launch, brightness, and cancellation.
 4. Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection.
