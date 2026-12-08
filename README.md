@@ -15,6 +15,10 @@ A standalone desktop AI assistant designed to run local language models inside t
 
 The inference engine, speech recognizer, and speech synthesizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
 
+## Windows installer and release build
+
+The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
+
 ## Windows setup
 
 Use Python 3.11 or 3.12 for the initial Windows build.
@@ -119,7 +123,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
-- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and installer remain future work.
+- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
