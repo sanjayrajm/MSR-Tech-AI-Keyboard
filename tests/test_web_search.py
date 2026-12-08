@@ -72,3 +72,28 @@ def test_search_redirect_rejects_private_destination():
 def test_search_result_parser_ignores_non_http_urls():
     html = '<a class="result__a" href="file:///C:/secret">Local file</a>'
     assert parse_search_results(html) == []
+
+
+
+def test_parser_keeps_nested_snippet_markup():
+    html = """
+    <a class="result__a" href="https://example.com">Example</a>
+    <div class="result__snippet">A <b>bold</b> and <span>nested</span> snippet.</div>
+    """
+    results = parse_search_results(html)
+    assert results[0].snippet == "A bold and nested snippet."
+
+
+def test_parser_does_not_unwrap_lookalike_duckduckgo_domain():
+    html = """
+    <a class="result__a" href="//duckduckgo.com.evil.example/l/?uddg=https%3A%2F%2Fattacker.example">Bad</a>
+    """
+    assert parse_search_results(html) == []
+
+
+def test_search_redirect_rejects_http_downgrade():
+    from urllib.request import Request
+    handler = _SearchRedirectHandler()
+    request = Request("https://html.duckduckgo.com/html/")
+    with pytest.raises(SearchError, match="remain on HTTPS"):
+        handler.redirect_request(request, None, 302, "Found", {}, "http://example.com/unsafe")
