@@ -6,7 +6,9 @@
 - Google Gemini adapter using the official `google-genai` Python SDK.
 - Environment-based configuration with `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
 - Configurable model through `GEMINI_MODEL`; default is `gemini-3.8-flash`.
-- Multi-turn chat history mapped to Gemini user/model content roles.
+- Gemini Interactions API integration using the current Gemini 3.8 Flash model by default.
+- Multi-turn conversation history retained in the app process and sent with `store=False`.
+- New conversation resets the provider's local history.
 - Qt background thread for network requests so the UI remains responsive.
 - Safe, user-facing network failure message and structured error event.
 - Application startup automatically selects Gemini when an API key is configured; otherwise it remains in local preview mode.
@@ -41,7 +43,8 @@ local `.env` file.
 
 ## Current limitations
 
-- The provider uses a non-streaming response call; token-by-token streaming is a later enhancement.
+- The provider currently uses non-streaming responses; token-by-token streaming is a later enhancement.
+- Conversation history is kept in local application memory for the current process; the Gemini request uses `store=False`.
 - Chat history is in memory and is not persisted after closing the app.
 - API calls require internet access and a valid Gemini API key.
 - Model availability, quotas, and pricing depend on the Google AI Studio project.
