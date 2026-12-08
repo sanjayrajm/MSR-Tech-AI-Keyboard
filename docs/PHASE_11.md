@@ -11,8 +11,9 @@
 
 After building the onedir application:
 
-    .\dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe --packaging-smoke-test
-    .\dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe --packaging-smoke-test --require-optional
+    $app = ".\dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe"
+    & $app --packaging-smoke-test
+    & $app --packaging-smoke-test --require-optional
 
 The strict command expects every optional runtime and bundled Chromium to be present.
 
