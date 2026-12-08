@@ -11,17 +11,18 @@ Build and verify one module at a time. Keep modules separated, document interfac
 1. Project architecture and development environment
 2. Windows desktop frontend (chat-style interface)
 3. Backend application services and command orchestration
-4. Voice input (Tamil, English, and Tanglish speech recognition)
-5. Voice output (text-to-speech)
-6. AI command understanding and planning
-7. System-wide keyboard and text insertion engine
-8. Windows application and UI automation
-9. Browser search and navigation automation
-10. Website form assistance with user review and explicit submit confirmation
-11. Local conversation and preference storage
-12. Permissions, privacy, and security
-13. Unit, integration, and end-to-end testing
-14. Windows packaging and installer
+4. AI provider integration (Google Gemini, with a provider-independent interface)
+5. Voice input (Tamil, English, and Tanglish speech recognition)
+6. Voice output (text-to-speech)
+7. AI command understanding and planning
+8. System-wide keyboard and text insertion engine
+9. Windows application and UI automation
+10. Browser search and navigation automation
+11. Website form assistance with user review and explicit submit confirmation
+12. Local conversation and preference storage
+13. Permissions, privacy, and security
+14. Unit, integration, and end-to-end testing
+15. Windows packaging and installer
 
 ## Technology direction
 
