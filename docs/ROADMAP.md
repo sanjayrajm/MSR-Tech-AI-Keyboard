@@ -206,7 +206,8 @@
 - [ ] Add approved scroll and expanded keyboard actions
 - [x] Add local Start Menu .lnk discovery, search, and one-use launch approval service
 - [x] Add visible application search, exact shortcut selection, and Cancel-default launch confirmation
-- [ ] Add Windows brightness detection/control with hardware capability checks and approval
+- [x] Add Windows WMI brightness capability detection and supported-level reporting
+- [x] Add exact-level selection and Cancel-default one-use brightness approval
 - [ ] Add visible Google/web search and download workflows; keep downloads disabled until the user confirms the exact file and destination
 - [ ] Add prompt-injection defenses for page content and screenshot OCR; never treat page instructions as user commands
 - [ ] Add end-to-end Windows tests for screen reading, click targeting, app launch, brightness, and download flows
