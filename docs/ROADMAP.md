@@ -193,3 +193,18 @@
 - [ ] Test navigation and harmless form-fill approval/cancellation in the Windows GUI
 - [x] Add local-model prompt guidance for explicit intent and untrusted external content
 - [ ] Add end-to-end UI tests
+
+
+## Phase 18 — Desktop perception, safe interaction, and network guardrails
+- [x] Resolve browser destination hostnames before navigation and reject private, loopback, link-local, multicast, and reserved DNS answers
+- [x] Re-check every browser request, including redirects and subresources, through the Playwright route guard
+- [x] Add tests for public DNS, private IPv4/IPv6, mixed DNS answers, and resolution failures
+- [ ] Add local screen capture and OCR with visible user-triggered screen-reading controls
+- [ ] Map OCR text and bounding boxes to proposed mouse targets; show the target before a click
+- [ ] Add one-use, user-approved mouse move, click, scroll, and expanded keyboard actions
+- [ ] Add a safe Windows application launcher that only opens user-confirmed installed apps
+- [ ] Add Windows brightness detection/control with hardware capability checks and approval
+- [ ] Add visible Google/web search and download workflows; keep downloads disabled until the user confirms the exact file and destination
+- [ ] Add prompt-injection defenses for page content and screenshot OCR; never treat page instructions as user commands
+- [ ] Add end-to-end Windows tests for screen reading, click targeting, app launch, brightness, and download flows
+- [ ] Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection
