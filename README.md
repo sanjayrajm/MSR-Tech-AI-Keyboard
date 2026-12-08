@@ -31,7 +31,7 @@ The `llama-cpp-python` package may require a compatible wheel or a C++ build too
 Choose a model that fits your RAM and review its license before downloading. Example command (check the repository for the exact filename):
 
 ```powershell
-python scripts/download_model.py --repo-id Qwen/Qwen2.5-3B-Instruct-GGUF --filename qwen2.5-3b-instruct-q4_k_m.gguf
+python scripts/download_model.py --repo-id Qwen/Qwen3-4B-GGUF --filename Qwen3-4B-Q4_K_M.gguf
 ```
 
 Start the application:
@@ -40,7 +40,7 @@ Start the application:
 python -m msr_ai_keyboard
 ```
 
-Use **Download starter model** in the app to download the curated Qwen2.5 3B GGUF (about 2.1 GB), or click **Choose GGUF model** to select another file. The app remembers the selected model for the next launch. You can optionally override it with `MSR_AI_MODEL_PATH`. Optional tuning:
+Use **Download starter model** in the app to download the curated Qwen2.5 3B GGUF (about 2.5 GB), or click **Choose GGUF model** to select another file. The app remembers the selected model for the next launch. You can optionally override it with `MSR_AI_MODEL_PATH`. Optional tuning:
 
 - `MSR_AI_CONTEXT_SIZE`: context window; default 4096.
 - `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
