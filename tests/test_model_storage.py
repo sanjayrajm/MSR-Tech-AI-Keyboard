@@ -1,4 +1,4 @@
-from pathlib import Path
+import os
 
 import pytest
 
@@ -6,8 +6,10 @@ from msr_ai_keyboard.models.storage import model_directory, validate_gguf
 
 
 def test_model_directory_is_created_under_user_data(monkeypatch, tmp_path) -> None:
-    monkeypatch.setattr("msr_ai_keyboard.models.storage.os.name", "nt")
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
 
     result = model_directory()
 
