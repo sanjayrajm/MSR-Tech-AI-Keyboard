@@ -213,6 +213,12 @@ class MainWindow(QMainWindow):
         self.brightness_button = QPushButton("Display brightness")
         self.brightness_button.setToolTip("Detect supported Windows brightness levels and request confirmation before changing them.")
         self.brightness_button.clicked.connect(self._adjust_display_brightness)
+        self.scroll_page_button = QPushButton("Scroll page")
+        self.scroll_page_button.setToolTip("Scroll at the current pointer position after exact confirmation.")
+        self.scroll_page_button.clicked.connect(self._request_scroll)
+        self.shortcut_button = QPushButton("Keyboard shortcut")
+        self.shortcut_button.setToolTip("Run one of the explicitly allowlisted navigation shortcuts.")
+        self.shortcut_button.clicked.connect(self._request_shortcut)
         content.addLayout(top)
         desktop_tools = QHBoxLayout()
         desktop_tools.addStretch(1)
@@ -220,6 +226,8 @@ class MainWindow(QMainWindow):
         desktop_tools.addWidget(self.locate_click_button)
         desktop_tools.addWidget(self.launch_app_button)
         desktop_tools.addWidget(self.brightness_button)
+        desktop_tools.addWidget(self.scroll_page_button)
+        desktop_tools.addWidget(self.shortcut_button)
         content.addLayout(desktop_tools)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -732,6 +740,8 @@ class MainWindow(QMainWindow):
             self.screen_read_button.setEnabled(False)
             self.locate_move_button.setEnabled(False)
             self.locate_click_button.setEnabled(False)
+            self.scroll_page_button.setEnabled(False)
+            self.shortcut_button.setEnabled(False)
             self.cancel_automation_button.setEnabled(True)
             self.status_label.setText(
                 f"Approved once. Mouse action at ({x}, {y}) in 3 seconds. Press Cancel to stop."
@@ -813,10 +823,67 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(False)
         self.locate_move_button.setEnabled(False)
         self.locate_click_button.setEnabled(False)
+        self.scroll_page_button.setEnabled(False)
+        self.shortcut_button.setEnabled(False)
         self.cancel_automation_button.setEnabled(True)
         self.status_label.setText(
             "Approved once. Switch to the target app now — typing starts in 3 seconds."
         )
+        self._automation_timer.start(3000)
+
+    def _request_scroll(self) -> None:
+        amount, accepted = QInputDialog.getInt(
+            self, "Scroll desktop", "Wheel notches (positive = up, negative = down):", 3, -10, 10, 1
+        )
+        if not accepted:
+            return
+        if amount == 0:
+            QMessageBox.information(self, "No scroll", "Choose a non-zero amount.")
+            return
+        approval = DesktopAutomationController.approve_scroll(amount)
+        direction = "up" if amount > 0 else "down"
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Approve desktop scroll")
+        confirmation.setText(f"Scroll {direction} by {abs(amount)} wheel notch(es)?")
+        confirmation.setInformativeText("Move the pointer over the intended area before approving. The scroll runs once at that pointer position after 3 seconds.")
+        confirmation.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() == QMessageBox.StandardButton.Yes:
+            self._queue_approved_automation(approval, "Approved once. Position the pointer; scrolling starts in 3 seconds.")
+
+    def _request_shortcut(self) -> None:
+        shortcuts = [
+            ("Find in current app (Ctrl+F)", ("ctrl", "f")),
+            ("Focus address/location bar (Ctrl+L)", ("ctrl", "l")),
+            ("New browser tab (Ctrl+T)", ("ctrl", "t")),
+            ("Next tab (Ctrl+Tab)", ("ctrl", "tab")),
+            ("Previous tab (Ctrl+Shift+Tab)", ("ctrl", "shift", "tab")),
+            ("Switch application (Alt+Tab)", ("alt", "tab")),
+            ("Save current document (Ctrl+S)", ("ctrl", "s")),
+        ]
+        labels = [item[0] for item in shortcuts]
+        label, accepted = QInputDialog.getItem(self, "Keyboard shortcut", "Choose one permitted shortcut:", labels, 0, False)
+        if not accepted:
+            return
+        approval = DesktopAutomationController.approve_hotkey(*shortcuts[labels.index(label)][1])
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Approve keyboard shortcut")
+        confirmation.setText(f"Run {label.split('(')[-1].rstrip(')')} in the currently focused application?")
+        confirmation.setInformativeText("This shortcut runs once after a 3-second countdown. Confirm the target application first.")
+        confirmation.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() == QMessageBox.StandardButton.Yes:
+            self._queue_approved_automation(approval, f"Approved once. {label} runs in 3 seconds.")
+
+    def _queue_approved_automation(self, approval: AutomationApproval, status: str) -> None:
+        self._pending_automation = approval
+        for button in (self.type_into_app_button, self.screen_read_button, self.locate_move_button,
+                       self.locate_click_button, self.scroll_page_button, self.shortcut_button):
+            button.setEnabled(False)
+        self.cancel_automation_button.setEnabled(True)
+        self.status_label.setText(status)
         self._automation_timer.start(3000)
 
     def _cancel_pending_automation(self) -> None:
@@ -826,6 +893,8 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
+        self.scroll_page_button.setEnabled(True)
+        self.shortcut_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
         self.status_label.setText("Pending desktop action cancelled.")
 
@@ -838,13 +907,15 @@ class MainWindow(QMainWindow):
             self.screen_read_button.setEnabled(True)
             self.locate_move_button.setEnabled(True)
             self.locate_click_button.setEnabled(True)
+            self.scroll_page_button.setEnabled(True)
+            self.shortcut_button.setEnabled(True)
             return
         self._automation_thread = AutomationThread(approval, parent=self)
         self._automation_thread.action_finished.connect(self._on_automation_finished)
         self._automation_thread.action_failed.connect(self._on_automation_failed)
         self._automation_thread.finished.connect(self._on_automation_thread_finished)
         self._automation_thread.finished.connect(self._automation_thread.deleteLater)
-        action_name = {"mouse_move": "Moving the approved mouse target", "mouse_click": "Clicking the approved target", "type_text": "Typing approved text", "press_key": "Pressing approved key", "hotkey": "Running approved shortcut"}.get(approval.action, "Running approved desktop action")
+        action_name = {"mouse_move": "Moving the approved mouse target", "mouse_click": "Clicking the approved target", "type_text": "Typing approved text", "press_key": "Pressing approved key", "hotkey": "Running approved shortcut", "scroll": "Scrolling at the approved pointer position"}.get(approval.action, "Running approved desktop action")
         self.status_label.setText(action_name + "…")
         self._automation_thread.start()
 
@@ -860,6 +931,8 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
+        self.scroll_page_button.setEnabled(True)
+        self.shortcut_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
 
     def closeEvent(self, event) -> None:
