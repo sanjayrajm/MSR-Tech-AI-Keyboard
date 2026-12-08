@@ -9,7 +9,6 @@ ALLOWED_KEYS = frozenset({
     "up", "down", "left", "right", "home", "end",
     "pageup", "pagedown", "space",
 })
-ALLOWED_MODIFIERS = frozenset({"ctrl", "alt", "shift", "win"})
 ALLOWED_SHORTCUTS = frozenset({("ctrl", "s"), ("ctrl", "f"), ("ctrl", "l"), ("ctrl", "t"), ("ctrl", "tab"), ("ctrl", "shift", "tab"), ("alt", "tab")})
 
 
@@ -25,6 +24,7 @@ class KeyboardBackend(Protocol):
     def write(self, text: str, interval: float = 0.01) -> None: ...
     def press(self, key: str) -> None: ...
     def hotkey(self, *keys: str) -> None: ...
+    def scroll(self, clicks: int) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
