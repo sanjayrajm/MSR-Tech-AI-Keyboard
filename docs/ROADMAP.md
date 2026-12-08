@@ -203,7 +203,8 @@
 - [x] Add tests for OCR line grouping, confidence filtering, bounds validation, and text matching
 - [x] Map OCR text and bounding boxes to proposed mouse targets; show matching target coordinates without clicking
 - [x] Add one-use, user-approved mouse move and single-click actions from OCR-selected targets
-- [ ] Add approved scroll and expanded keyboard actions
+- [x] Add bounded, approved vertical scrolling at the current pointer position
+- [x] Add a small explicit allowlist of navigation and save keyboard shortcuts
 - [x] Add local Start Menu .lnk discovery, search, and one-use launch approval service
 - [x] Add visible application search, exact shortcut selection, and Cancel-default launch confirmation
 - [x] Add Windows WMI brightness capability detection and supported-level reporting
