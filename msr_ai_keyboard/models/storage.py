@@ -119,3 +119,33 @@ def save_tts_model_path(path: str | Path) -> Path:
         encoding="utf-8",
     )
     return model
+
+
+def selected_whisper_model_path() -> Path | None:
+    """Read the last selected local faster-whisper model directory."""
+    settings_file = application_data_directory() / "whisper_settings.json"
+    if not settings_file.is_file():
+        return None
+    try:
+        from msr_ai_keyboard.speech.whisper_engine import validate_whisper_model
+
+        data = json.loads(settings_file.read_text(encoding="utf-8"))
+        value = data.get("whisper_model_path")
+        if not isinstance(value, str) or not value.strip():
+            return None
+        return validate_whisper_model(value)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def save_whisper_model_path(path: str | Path) -> Path:
+    """Validate and persist a local faster-whisper model directory."""
+    from msr_ai_keyboard.speech.whisper_engine import validate_whisper_model
+
+    model = validate_whisper_model(path)
+    settings_file = application_data_directory() / "whisper_settings.json"
+    settings_file.write_text(
+        json.dumps({"whisper_model_path": str(model)}, indent=2),
+        encoding="utf-8",
+    )
+    return model
