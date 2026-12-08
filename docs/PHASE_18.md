@@ -10,9 +10,15 @@ Phase 18 expands the assistant toward a user-supervised desktop agent: screen re
 - Local screen capture and Tesseract OCR run only after an explicit user action. OCR results include text and bounding boxes.
 - OCR matches can propose mouse targets. Every move or single-click requires exact target/coordinate confirmation and a cancellable three-second countdown.
 - Installed applications are discovered only as .lnk files beneath the per-user and all-users Windows Start Menu Programs folders.
+- Windows WMI brightness capability detection reads the current level and the exact levels reported as supported by the display.
+- The brightness UI requires a separate Cancel-default confirmation before applying one change. The controller rechecks the current level and supported target immediately before applying it.
 - App search is local and case-insensitive, with exact name matches ranked first.
 - The launcher UI lets the user select the exact shortcut and shows its full path in a Cancel-default confirmation.
 - A one-use approval is bound to the selected shortcut, which is revalidated immediately before launch. Windows opens the .lnk shortcut; no arbitrary executable path or command string is accepted.
+
+## Brightness support and limitations
+
+Brightness control uses the Windows WMI monitor brightness interface and requires the optional `brightness` extra. It is intended for internal laptop panels that expose WMI brightness methods. Many external monitors and some laptop panels do not expose this interface; the app reports that capability as unavailable rather than attempting an unsupported command. Only levels reported by the display are offered. No PowerShell or shell command is invoked.
 
 ## Security limitations
 
@@ -25,11 +31,10 @@ OCR and page text are untrusted data, not user instructions. Screenshots are not
 ## Remaining
 
 1. Add approved scroll and expanded keyboard actions.
-2. Add brightness capability detection and approval. Report when the monitor does not expose controllable brightness.
-3. Add visible web search and download-only workflows. Downloads must remain disabled until the exact file and destination are approved.
-4. Add end-to-end Windows GUI tests for OCR, mouse targeting, application launch, and cancellation.
-5. Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection.
+2. Add visible web search and download-only workflows. Downloads must remain disabled until the exact file and destination are approved.
+3. Add end-to-end Windows GUI tests for OCR, mouse targeting, application launch, brightness, and cancellation.
+4. Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection.
 
 ## Validation status
 
-Launcher unit tests use temporary directories and a fake opener; they do not launch real Windows applications. Real Windows Start Menu discovery and GUI approval testing remain required. Mouse, browser, brightness, and packaging acceptance tests must also be run on the target PC.
+Launcher unit tests use temporary directories and a fake opener; brightness tests use a fake display provider and do not change hardware settings. Real Windows Start Menu discovery and GUI approval testing remain required. Mouse, browser, brightness, and packaging acceptance tests must also be run on the target PC.
