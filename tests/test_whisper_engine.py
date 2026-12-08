@@ -24,6 +24,7 @@ def make_model(path: Path):
     path.mkdir()
     (path / "model.bin").write_bytes(b"model")
     (path / "config.json").write_text("{}", encoding="utf-8")
+    (path / "tokenizer.json").write_text("{}", encoding="utf-8")
 
 
 def test_validate_model_requires_local_model_files(tmp_path):
