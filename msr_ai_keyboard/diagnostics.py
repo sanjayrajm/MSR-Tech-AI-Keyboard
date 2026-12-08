@@ -12,6 +12,8 @@ REQUIRED_MODULES = ("PySide6.QtCore", "PySide6.QtWidgets")
 OPTIONAL_MODULES = (
     "llama_cpp",
     "vosk",
+    "faster_whisper",
+    "ctranslate2",
     "sounddevice",
     "piper",
     "pyautogui",
