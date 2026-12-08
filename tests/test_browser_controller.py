@@ -60,7 +60,10 @@ def test_controller_reports_missing_playwright_runtime(monkeypatch):
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", import_without_playwright)
-    controller = BrowserAutomationController()
+    def public_resolver(host, port, type):
+        return [_dns_answer("93.184.216.34")]
+
+    controller = BrowserAutomationController(resolver=public_resolver)
     with pytest.raises(BrowserRuntimeUnavailable):
         controller.run(BrowserWorkflow("https://example.com"))
 
