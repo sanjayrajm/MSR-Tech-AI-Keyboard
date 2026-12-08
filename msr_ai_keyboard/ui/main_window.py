@@ -1,0 +1,191 @@
+"""Main PySide6 chat window for the first frontend milestone."""
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
+    QVBoxLayout, QWidget)
+from msr_ai_keyboard.core.models import ChatMessage
+
+STYLESHEET = """
+QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
+QFrame#sidebar { background: #10182b; border-right: 1px solid #24304a; }
+QLabel#brand { color: #f5a623; font-size: 18px; font-weight: 800; }
+QLabel#muted { color: #91a0bb; }
+QLabel#heading { color: #f4f7ff; font-size: 25px; font-weight: 750; }
+QPushButton { background: #1b2942; color: #e8edf8; border: 1px solid #30415f; border-radius: 10px; padding: 10px 13px; }
+QPushButton:hover { background: #263957; }
+QPushButton#primary { background: #f59e0b; color: #17120a; border: 0; font-weight: 700; }
+QPushButton#primary:hover { background: #fbbf24; }
+QPushButton:disabled { color: #68758d; background: #151e30; border-color: #26334b; }
+QListWidget { background: transparent; border: 0; color: #c7d2e7; outline: 0; }
+QListWidget::item { padding: 11px; border-radius: 8px; }
+QListWidget::item:selected { background: #243653; }
+QLineEdit { background: #111c31; color: #f4f7ff; border: 1px solid #344562; border-radius: 13px; padding: 14px; }
+QScrollArea { background: transparent; border: 0; }
+QFrame#messageUser { background: #263957; border: 1px solid #385174; border-radius: 14px; }
+QFrame#messageAssistant { background: #121d32; border: 1px solid #293a56; border-radius: 14px; }
+QLabel#messageText { color: #edf2fc; font-size: 14px; }
+QLabel#role { color: #f5b544; font-size: 11px; font-weight: 700; }
+QFrame#composer { background: #101a2d; border: 1px solid #283a57; border-radius: 17px; }
+"""
+
+class MainWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("MSR Tech AI Keyboard")
+        self.resize(1180, 760)
+        self.setMinimumSize(850, 600)
+        self.setStyleSheet(STYLESHEET)
+        self.messages: list[ChatMessage] = []
+        self._build_ui()
+        self._show_welcome()
+
+    def _build_ui(self) -> None:
+        central = QWidget()
+        central.setObjectName("central")
+        root = QHBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(245)
+        side = QVBoxLayout(sidebar)
+        side.setContentsMargins(17, 22, 17, 18)
+        side.setSpacing(15)
+        brand = QLabel("MSR TECH")
+        brand.setObjectName("brand")
+        side.addWidget(brand)
+        product = QLabel("AI KEYBOARD")
+        product.setObjectName("muted")
+        product.setStyleSheet("letter-spacing: 2px; font-size: 10px; font-weight: 700;")
+        side.addWidget(product)
+        new_chat = QPushButton("＋   New conversation")
+        new_chat.clicked.connect(self._new_chat)
+        side.addWidget(new_chat)
+        history_label = QLabel("RECENT")
+        history_label.setObjectName("muted")
+        history_label.setStyleSheet("font-size: 10px; font-weight: 700; letter-spacing: 1px;")
+        side.addWidget(history_label)
+        self.history = QListWidget()
+        self.history.addItem(QListWidgetItem("✦  Welcome to MSR AI"))
+        self.history.setToolTip("Conversation history is a visual placeholder in Phase 2.")
+        side.addWidget(self.history, 1)
+        side.addStretch(0)
+        side.addWidget(QLabel("PHASE 2  •  DESKTOP UI"))
+        privacy = QLabel("Your microphone is off until you choose to enable it.")
+        privacy.setObjectName("muted")
+        privacy.setWordWrap(True)
+        side.addWidget(privacy)
+        root.addWidget(side)
+
+        main = QWidget()
+        content = QVBoxLayout(main)
+        content.setContentsMargins(34, 27, 34, 22)
+        content.setSpacing(14)
+        top = QHBoxLayout()
+        title_col = QVBoxLayout()
+        heading = QLabel("Your AI workspace")
+        heading.setObjectName("heading")
+        subtitle = QLabel("Speak naturally. Type anything. Stay in control.")
+        subtitle.setObjectName("muted")
+        title_col.addWidget(heading)
+        title_col.addWidget(subtitle)
+        top.addLayout(title_col)
+        top.addStretch(1)
+        badge = QLabel("●  UI PREVIEW")
+        badge.setStyleSheet("color: #f5b544; background: #332816; padding: 8px 11px; border-radius: 10px; font-size: 10px; font-weight: 800;")
+        top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
+        content.addLayout(top)
+        divider = QFrame()
+        divider.setFrameShape(QFrame.Shape.HLine)
+        divider.setStyleSheet("color: #24304a;")
+        content.addWidget(divider)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.message_host = QWidget()
+        self.message_layout = QVBoxLayout(self.message_host)
+        self.message_layout.setContentsMargins(4, 8, 4, 8)
+        self.message_layout.setSpacing(14)
+        self.message_layout.addStretch(1)
+        self.scroll.setWidget(self.message_host)
+        content.addWidget(self.scroll, 1)
+        composer = QFrame()
+        composer.setObjectName("composer")
+        composer_layout = QHBoxLayout(composer)
+        composer_layout.setContentsMargins(10, 9, 10, 9)
+        composer_layout.setSpacing(8)
+        self.input = QLineEdit()
+        self.input.setPlaceholderText("Message MSR AI…  (Enter to send)")
+        self.input.returnPressed.connect(self._send_message)
+        composer_layout.addWidget(self.input, 1)
+        self.mic_button = QPushButton("🎙")
+        self.mic_button.setEnabled(False)
+        self.mic_button.setToolTip("Microphone integration arrives in Phase 4.")
+        self.mic_button.setFixedWidth(44)
+        composer_layout.addWidget(self.mic_button)
+        send = QPushButton("Send  ➤")
+        send.setObjectName("primary")
+        send.clicked.connect(self._send_message)
+        composer_layout.addWidget(send)
+        content.addWidget(composer)
+        footer = QLabel("Frontend preview only • AI, speech recognition and computer control are not connected yet")
+        footer.setObjectName("muted")
+        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        footer.setStyleSheet("font-size: 11px;")
+        content.addWidget(footer)
+        root.addWidget(main, 1)
+        self.setCentralWidget(central)
+        QShortcut(QKeySequence("Ctrl+N"), self, activated=self._new_chat)
+        QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
+
+    def _show_welcome(self) -> None:
+        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Voice input and AI responses will be connected in later phases.")
+
+    def _add_message(self, role: str, text: str) -> None:
+        card = QFrame()
+        card.setObjectName("messageUser" if role == "user" else "messageAssistant")
+        card.setMaximumWidth(760)
+        card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 12, 16, 13)
+        layout.setSpacing(7)
+        label = QLabel("YOU" if role == "user" else "MSR AI · PREVIEW")
+        label.setObjectName("role")
+        body = QLabel(text)
+        body.setObjectName("messageText")
+        body.setWordWrap(True)
+        body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(label)
+        layout.addWidget(body)
+        row = QHBoxLayout()
+        if role == "user":
+            row.addStretch(1)
+            row.addWidget(card)
+        else:
+            row.addWidget(card)
+            row.addStretch(1)
+        self.message_layout.insertLayout(self.message_layout.count() - 1, row)
+        self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().maximum())
+
+    def _send_message(self) -> None:
+        text = self.input.text().strip()
+        if not text:
+            return
+        message = ChatMessage.create("user", text)
+        self.messages.append(message)
+        self._add_message("user", message.content)
+        self.input.clear()
+
+    def _new_chat(self) -> None:
+        self.messages.clear()
+        while self.message_layout.count() > 1:
+            item = self.message_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                while item.layout().count():
+                    child = item.layout().takeAt(0)
+                    if child.widget() is not None:
+                        child.widget().deleteLater()
+        self._show_welcome()
+        self.input.setFocus()
