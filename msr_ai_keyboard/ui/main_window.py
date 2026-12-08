@@ -302,7 +302,7 @@ class MainWindow(QMainWindow):
             self._speech_thread.wait(1500)
         if self._tts_thread is not None and self._tts_thread.isRunning():
             self._tts_thread.stop()
-            self._tts_thread.wait(1500)
+            self._tts_thread.wait()
         super().closeEvent(event)
 
     def _refresh_history(self) -> None:
