@@ -40,7 +40,7 @@ jobs:
       - name: Install application and packaging dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,local-ai,speech,tts,automation,browser]"
+          python -m pip install -e ".[dev,local-ai,speech,tts,whisper,automation,browser]"
           python -m pip install "pyinstaller>=6.10"
       - name: Install Chromium browser runtime
         run: python -m playwright install chromium
