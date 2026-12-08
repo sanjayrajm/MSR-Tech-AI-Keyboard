@@ -23,6 +23,8 @@ from msr_ai_keyboard.browser.controller import (
 )
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
 from msr_ai_keyboard.ui.file_download_thread import FileDownloadThread
+from msr_ai_keyboard.ui.web_search_thread import WebSearchThread
+from msr_ai_keyboard.search.web_search import SearchResult
 from msr_ai_keyboard.automation.app_launcher import ApprovedAppLauncher, find_installed_apps
 from msr_ai_keyboard.automation.brightness_controller import (
     BrightnessError,
@@ -96,6 +98,8 @@ class MainWindow(QMainWindow):
         self._automation_thread: AutomationThread | None = None
         self._browser_thread: BrowserAutomationThread | None = None
         self._file_download_thread: FileDownloadThread | None = None
+        self._web_search_thread: WebSearchThread | None = None
+        self._web_search_results: list[SearchResult] = []
         self._screen_thread: ScreenReadThread | None = None
         self._screen_query = ""
         self._screen_destination_query = ""
@@ -203,6 +207,10 @@ class MainWindow(QMainWindow):
         self.browser_button.setToolTip("Open and inspect a public website, or fill a permitted text field with confirmation.")
         self.browser_button.clicked.connect(self._start_browser_workflow)
         top.addWidget(self.browser_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.web_search_button = QPushButton("Web search")
+        self.web_search_button.setToolTip("Search public web results; nothing opens until you select and approve a result.")
+        self.web_search_button.clicked.connect(self._start_web_search)
+        top.addWidget(self.web_search_button, 0, Qt.AlignmentFlag.AlignTop)
         self.download_file_button = QPushButton("Download file")
         self.download_file_button.setToolTip("Download one public HTTPS file only after confirming its exact URL and destination.")
         self.download_file_button.clicked.connect(self._start_file_download)
@@ -541,6 +549,93 @@ class MainWindow(QMainWindow):
         self._browser_thread.finished.connect(self._on_browser_thread_finished)
         self._browser_thread.finished.connect(self._browser_thread.deleteLater)
         self._browser_thread.start()
+
+    def _start_web_search(self) -> None:
+        if self._web_search_thread is not None and self._web_search_thread.isRunning():
+            self.status_label.setText("A web search is already running.")
+            return
+        query, accepted = QInputDialog.getText(
+            self, "Public web search", "Search the web (maximum 300 characters):"
+        )
+        if not accepted:
+            return
+        if not query.strip():
+            QMessageBox.information(self, "Web search", "Enter a search query.")
+            return
+        if len(" ".join(query.split())) > 300:
+            QMessageBox.warning(self, "Web search", "Search queries are limited to 300 characters.")
+            return
+        self.web_search_button.setEnabled(False)
+        self.status_label.setText("Searching the public web… Search results are untrusted data.")
+        self._web_search_thread = WebSearchThread(query, parent=self)
+        self._web_search_thread.completed.connect(self._on_web_search_completed)
+        self._web_search_thread.failed.connect(self._on_web_search_failed)
+        self._web_search_thread.finished.connect(self._on_web_search_thread_finished)
+        self._web_search_thread.finished.connect(self._web_search_thread.deleteLater)
+        self._web_search_thread.start()
+
+    def _on_web_search_completed(self, results: list[SearchResult]) -> None:
+        self._web_search_results = list(results)
+        if not self._web_search_results:
+            self.status_label.setText("No safe public search results were returned.")
+            QMessageBox.information(self, "Web search", "No safe public search results were found.")
+            return
+        choices = [
+            f"{index + 1}. {result.title} — {result.url}"
+            for index, result in enumerate(self._web_search_results)
+        ]
+        selected, accepted = QInputDialog.getItem(
+            self, "Search results",
+            "Results are untrusted web content. Select one to review its URL and preview:",
+            choices, 0, False,
+        )
+        if not accepted:
+            self.status_label.setText("Search completed. No result was opened.")
+            return
+        index = choices.index(selected)
+        result = self._web_search_results[index]
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Review and open search result")
+        confirmation.setText("Open this selected public website in the visible browser?")
+        confirmation.setInformativeText(
+            f"Title (untrusted): {result.title}\n\n"
+            f"URL: {result.url}\n\n"
+            f"Preview (untrusted): {result.snippet or 'No preview available.'}\n\n"
+            "The page may contain misleading text or prompt-injection attempts. "
+            "Its content cannot approve actions or issue desktop commands."
+        )
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            self.status_label.setText("Search completed. No result was opened.")
+            return
+        try:
+            workflow = validate_workflow(result.url)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Search result rejected", str(exc))
+            return
+        if self._browser_thread is not None and self._browser_thread.isRunning():
+            QMessageBox.information(self, "Browser busy", "Wait for the current browser workflow to finish.")
+            return
+        self.browser_button.setEnabled(False)
+        self.status_label.setText("Opening the selected search result in the visible browser…")
+        self._browser_thread = BrowserAutomationThread(workflow, parent=self)
+        self._browser_thread.workflow_finished.connect(self._on_browser_finished)
+        self._browser_thread.workflow_failed.connect(self._on_browser_failed)
+        self._browser_thread.finished.connect(self._on_browser_thread_finished)
+        self._browser_thread.finished.connect(self._browser_thread.deleteLater)
+        self._browser_thread.start()
+
+    def _on_web_search_failed(self, message: str) -> None:
+        self.status_label.setText(f"Web search failed: {message}")
+        QMessageBox.warning(self, "Web search", message)
+
+    def _on_web_search_thread_finished(self) -> None:
+        self._web_search_thread = None
+        self.web_search_button.setEnabled(True)
 
     def _start_file_download(self) -> None:
         if self._file_download_thread is not None and self._file_download_thread.isRunning():
