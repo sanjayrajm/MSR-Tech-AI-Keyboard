@@ -135,6 +135,7 @@ def test_whisper_model_path_is_saved_and_loaded(monkeypatch, tmp_path):
     model.mkdir()
     (model / "model.bin").write_bytes(b"model")
     (model / "config.json").write_text("{}", encoding="utf-8")
+    (model / "tokenizer.json").write_text("{}", encoding="utf-8")
 
     assert save_whisper_model_path(model) == model.resolve()
     assert selected_whisper_model_path() == model.resolve()
