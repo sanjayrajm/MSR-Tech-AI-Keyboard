@@ -60,6 +60,18 @@ Use **Download starter model** in the app to download the catalog model (Qwen3 4
 
 The model catalogue currently lists Indian English, Hindi, Gujarati, Telugu, and other languages, but does not list a Tamil model. Indian-English transcription quality may be limited, especially with Tamil-English mixed speech, names, or code. The microphone is activated only by the user. Audio is processed locally, is not uploaded, and is not saved as a recording. Transcripts are not automatically sent.
 
+## Offline Tamil and multilingual WAV transcription
+
+For an additional offline speech-recognition path, install the optional faster-whisper runtime:
+
+```powershell
+python -m pip install -e ".[whisper]"
+hf download Systran/faster-whisper-small --local-dir "C:\Models\faster-whisper-small"
+python scripts/transcribe_local_wav.py --audio "C:\Audio\tamil-sample.wav" --model-dir "C:\Models\faster-whisper-small" --language ta --output "C:\Audio\transcript-ta.txt"
+```
+
+The model download requires internet once. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. This initial Whisper path transcribes WAV files; the existing Vosk microphone button remains separate for live capture. See [Phase 13 multilingual speech guide](docs/PHASE_13.md).
+
 ## Permission-based browser assistant
 
 Install the optional browser dependency and Chromium runtime:
@@ -141,13 +153,14 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Model selection and starter-model download.
 - SQLite conversation history, automatic conversation titles, history selection, and restore-on-startup.
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
+- Optional faster-whisper CPU INT8 offline WAV transcription with Tamil/English hints and automatic language detection.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
 - Opt-in local GGUF benchmark for model load time, generation speed, and optional process memory.
-- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
+- Live microphone integration for multilingual Whisper, Tamil voice quality validation, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
