@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from ipaddress import ip_address
 import os
+import socket
 from pathlib import Path
 import sys
 from urllib.parse import urlparse
@@ -52,6 +53,51 @@ def validate_http_url(url: str) -> str:
     return candidate
 
 
+def validate_public_destination(url: str, resolver=None) -> str:
+    """Reject hostnames with non-public DNS answers; recheck each browser request.
+
+    This is defense in depth, not DNS pinning: the browser performs its own
+    connection lookup after validation, leaving a narrow rebinding race.
+    """
+    candidate = validate_http_url(url)
+    parsed = urlparse(candidate)
+    hostname = parsed.hostname or ""
+    try:
+        literal = ip_address(hostname)
+    except ValueError:
+        literal = None
+
+    if literal is not None:
+        if not literal.is_global:
+            raise ValueError("The destination IP address is not globally routable.")
+        return candidate
+
+    try:
+        ascii_host = hostname.encode("idna").decode("ascii")
+        lookup = resolver or socket.getaddrinfo
+        answers = lookup(
+            ascii_host,
+            parsed.port or (443 if parsed.scheme == "https" else 80),
+            type=socket.SOCK_STREAM,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise ValueError("The website hostname could not be safely resolved.") from exc
+
+    addresses = {item[4][0].split("%", 1)[0] for item in answers if item and item[4]}
+    if not addresses:
+        raise ValueError("The website hostname did not resolve to an IP address.")
+    for raw_address in addresses:
+        try:
+            address = ip_address(raw_address)
+        except ValueError as exc:
+            raise ValueError("The website hostname returned an invalid IP address.") from exc
+        if not address.is_global:
+            raise ValueError(
+                "The website hostname resolves to a private, local, or reserved address."
+            )
+    return candidate
+
+
 def validate_workflow(
     url: str,
     selector: str | None = None,
@@ -84,8 +130,9 @@ def validate_workflow(
 class BrowserAutomationController:
     """Run one visible browser workflow, then close its isolated browser context."""
 
-    def __init__(self, playwright_factory=None) -> None:
+    def __init__(self, playwright_factory=None, resolver=None) -> None:
         self._playwright_factory = playwright_factory
+        self._resolver = resolver
 
     @staticmethod
     def approve_submission(workflow: BrowserWorkflow) -> BrowserSubmissionApproval:
@@ -111,6 +158,7 @@ class BrowserAutomationController:
                 )
         elif submission_approval is not None:
             raise BrowserAutomationError("A submission approval was supplied for a non-submit workflow.")
+        validate_public_destination(validated.url, self._resolver)
         try:
             if self._playwright_factory is None:
                 if getattr(sys, "frozen", False):
@@ -138,7 +186,7 @@ class BrowserAutomationController:
                 )
                 def guard_request(route):
                     try:
-                        validate_http_url(route.request.url)
+                        validate_public_destination(route.request.url, self._resolver)
                     except ValueError:
                         route.abort()
                     else:
