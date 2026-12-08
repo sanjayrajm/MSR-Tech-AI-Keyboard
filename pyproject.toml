@@ -19,6 +19,7 @@ whisper = ["faster-whisper>=1.1.0"]
 automation = ["pyautogui>=0.9.54"]
 browser = ["playwright>=1.48"]
 screen = ["pyautogui>=0.9.54", "pytesseract>=0.3.13", "Pillow>=10.0"]
+brightness = ["wmi>=1.5.1; platform_system == 'Windows'", "pywin32>=306; platform_system == 'Windows'"]
 
 [tool.setuptools.packages.find]
 include = ["msr_ai_keyboard*"]
