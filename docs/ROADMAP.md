@@ -27,5 +27,14 @@
 - [x] Connect the desktop UI to a local application service
 - [x] Add error handling and structured logging
 
+## Phase 04 — AI provider integration
+- [x] Define provider-independent AI interface
+- [x] Add Google Gemini provider adapter
+- [x] Load API key and model from environment variables
+- [x] Connect Gemini replies to the desktop chat
+- [x] Run network requests outside the UI thread
+- [x] Add mocked provider and background-thread tests
+- [ ] Verify a live Gemini API request with a user-owned API key
+
 ## Later phases
 See the full module sequence in the root README. Each phase must have tests and documentation before integration.
