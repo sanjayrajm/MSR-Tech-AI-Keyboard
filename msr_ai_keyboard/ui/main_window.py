@@ -90,6 +90,7 @@ class MainWindow(QMainWindow):
         self._browser_thread: BrowserAutomationThread | None = None
         self._screen_thread: ScreenReadThread | None = None
         self._screen_query = ""
+        self._screen_action = ""
         self._pending_automation: AutomationApproval | None = None
         self._automation_timer = QTimer(self)
         self._automation_timer.setSingleShot(True)
@@ -197,6 +198,12 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setToolTip("Capture the screen only when clicked and read visible text locally with OCR.")
         self.screen_read_button.clicked.connect(self._read_screen)
         top.addWidget(self.screen_read_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.locate_move_button = QPushButton("Locate & move")
+        self.locate_move_button.clicked.connect(lambda: self._locate_screen_target("move"))
+        top.addWidget(self.locate_move_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.locate_click_button = QPushButton("Locate & click")
+        self.locate_click_button.clicked.connect(lambda: self._locate_screen_target("click"))
+        top.addWidget(self.locate_click_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
