@@ -691,6 +691,8 @@ class MainWindow(QMainWindow):
 
         self._pending_automation = approval
         self.type_into_app_button.setEnabled(False)
+        self.locate_move_button.setEnabled(False)
+        self.locate_click_button.setEnabled(False)
         self.cancel_automation_button.setEnabled(True)
         self.status_label.setText(
             "Approved once. Switch to the target app now — typing starts in 3 seconds."
@@ -701,8 +703,10 @@ class MainWindow(QMainWindow):
         self._automation_timer.stop()
         self._pending_automation = None
         self.type_into_app_button.setEnabled(True)
+        self.locate_move_button.setEnabled(True)
+        self.locate_click_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
-        self.status_label.setText("Pending keyboard action cancelled.")
+        self.status_label.setText("Pending desktop action cancelled.")
 
     def _execute_pending_automation(self) -> None:
         approval = self._pending_automation
@@ -710,13 +714,16 @@ class MainWindow(QMainWindow):
         self.cancel_automation_button.setEnabled(False)
         if approval is None:
             self.type_into_app_button.setEnabled(True)
+            self.locate_move_button.setEnabled(True)
+            self.locate_click_button.setEnabled(True)
             return
         self._automation_thread = AutomationThread(approval, parent=self)
         self._automation_thread.action_finished.connect(self._on_automation_finished)
         self._automation_thread.action_failed.connect(self._on_automation_failed)
         self._automation_thread.finished.connect(self._on_automation_thread_finished)
         self._automation_thread.finished.connect(self._automation_thread.deleteLater)
-        self.status_label.setText("Typing the approved text into the focused application…")
+        action_name = {"mouse_move": "Moving the approved mouse target", "mouse_click": "Clicking the approved target", "type_text": "Typing approved text", "press_key": "Pressing approved key", "hotkey": "Running approved shortcut"}.get(approval.action, "Running approved desktop action")
+        self.status_label.setText(action_name + "…")
         self._automation_thread.start()
 
     def _on_automation_finished(self, message: str) -> None:
@@ -728,6 +735,8 @@ class MainWindow(QMainWindow):
     def _on_automation_thread_finished(self) -> None:
         self._automation_thread = None
         self.type_into_app_button.setEnabled(True)
+        self.locate_move_button.setEnabled(True)
+        self.locate_click_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
 
     def closeEvent(self, event) -> None:
