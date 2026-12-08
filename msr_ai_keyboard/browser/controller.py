@@ -24,6 +24,13 @@ class BrowserWorkflow:
     submit_selector: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class BrowserSubmissionApproval:
+    """One-use confirmation binding a submission to its exact URL and form payload."""
+
+    workflow: BrowserWorkflow
+
+
 def validate_http_url(url: str) -> str:
     candidate = url.strip()
     parsed = urlparse(candidate)
@@ -77,10 +84,30 @@ class BrowserAutomationController:
     def __init__(self, playwright_factory=None) -> None:
         self._playwright_factory = playwright_factory
 
-    def run(self, workflow: BrowserWorkflow) -> str:
+    @staticmethod
+    def approve_submission(workflow: BrowserWorkflow) -> BrowserSubmissionApproval:
+        if workflow.submit_selector is None:
+            raise ValueError("A submit selector is required before approving submission.")
         validated = validate_workflow(
             workflow.url, workflow.selector, workflow.value, workflow.submit_selector
         )
+        return BrowserSubmissionApproval(validated)
+
+    def run(
+        self,
+        workflow: BrowserWorkflow,
+        submission_approval: BrowserSubmissionApproval | None = None,
+    ) -> str:
+        validated = validate_workflow(
+            workflow.url, workflow.selector, workflow.value, workflow.submit_selector
+        )
+        if validated.submit_selector is not None:
+            if submission_approval != BrowserSubmissionApproval(validated):
+                raise BrowserAutomationError(
+                    "Form submission requires a separate approval for this exact URL, selector, and value."
+                )
+        elif submission_approval is not None:
+            raise BrowserAutomationError("A submission approval was supplied for a non-submit workflow.")
         try:
             if self._playwright_factory is None:
                 from playwright.sync_api import sync_playwright
