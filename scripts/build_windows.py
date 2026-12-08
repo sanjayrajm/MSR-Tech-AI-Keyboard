@@ -22,7 +22,7 @@ def main() -> int:
     command = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
         "--windowed", "--onedir", "--name", APP_NAME,
-        "--collect-all", "PySide6", "--distpath", str(DIST),
+        "--collect-all", "PySide6", "--paths", str(ROOT), "--distpath", str(DIST),
         "--workpath", str(BUILD), "--specpath", str(BUILD),
     ]
     for module in OPTIONAL_MODULES:
