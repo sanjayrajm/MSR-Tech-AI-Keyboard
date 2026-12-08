@@ -38,3 +38,20 @@ def test_validate_gguf_rejects_tiny_file(tmp_path) -> None:
 
     with pytest.raises(ValueError, match="small"):
         validate_gguf(model)
+
+
+def test_selected_model_path_is_saved_and_loaded(monkeypatch, tmp_path) -> None:
+    from msr_ai_keyboard.models.storage import save_selected_model, selected_model_path
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "sample.gguf"
+    model.write_bytes(b"x" * (1024 * 1024))
+
+    saved = save_selected_model(model)
+
+    assert saved == model.resolve()
+    assert selected_model_path() == model.resolve()
