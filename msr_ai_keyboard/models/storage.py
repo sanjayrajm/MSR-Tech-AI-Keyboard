@@ -134,7 +134,7 @@ def selected_whisper_model_path() -> Path | None:
         if not isinstance(value, str) or not value.strip():
             return None
         return validate_whisper_model(value)
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RuntimeError):
         return None
 
 
