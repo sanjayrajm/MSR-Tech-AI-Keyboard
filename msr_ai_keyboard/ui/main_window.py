@@ -15,6 +15,8 @@ from msr_ai_keyboard.models.storage import (
     save_selected_model,
     save_speech_model_path,
     selected_speech_model_path,
+    save_tts_model_path,
+    selected_tts_model_path,
 )
 from msr_ai_keyboard.models.catalog import STARTER_MODEL
 from msr_ai_keyboard.providers.base import AIProvider
@@ -22,6 +24,7 @@ from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
 from msr_ai_keyboard.ui.speech_recognition_thread import SpeechRecognitionThread
+from msr_ai_keyboard.ui.text_to_speech_thread import TextToSpeechThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -60,6 +63,8 @@ class MainWindow(QMainWindow):
         self._model_load_thread: ModelLoadThread | None = None
         self._model_download_thread: ModelDownloadThread | None = None
         self._speech_thread: SpeechRecognitionThread | None = None
+        self._tts_thread: TextToSpeechThread | None = None
+        self.tts_model_path = selected_tts_model_path()
         self.speech_model_path = selected_speech_model_path()
         self.messages: list[ChatMessage] = []
         conversations = self.chat_store.list_conversations()
@@ -141,6 +146,10 @@ class MainWindow(QMainWindow):
         self.download_model_button.setToolTip("Download Qwen3 4B Q4_K_M (about 2.5 GB)")
         self.download_model_button.clicked.connect(self._download_starter_model)
         top.addWidget(self.download_model_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.speak_button = QPushButton("Read last reply")
+        self.speak_button.setToolTip("Choose a local Piper voice, then read the latest assistant reply offline.")
+        self.speak_button.clicked.connect(self._toggle_speech_output)
+        top.addWidget(self.speak_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -240,10 +249,60 @@ class MainWindow(QMainWindow):
         if self.status_label.text().startswith(("Listening", "Stopping", "Transcribed")):
             self.status_label.setText("Voice session ended. Your transcript remains in the composer.")
 
+    def _toggle_speech_output(self) -> None:
+        if self._tts_thread is not None and self._tts_thread.isRunning():
+            self._tts_thread.stop()
+            self.speak_button.setText("Stopping…")
+            self.speak_button.setEnabled(False)
+            self.status_label.setText("Stopping offline speech playback…")
+            return
+
+        latest_reply = next(
+            (message.content for message in reversed(self.messages) if message.role == "assistant"),
+            "",
+        )
+        if not latest_reply:
+            self.status_label.setText("There is no assistant reply to read yet.")
+            return
+
+        if self.tts_model_path is None:
+            model_path, _ = QFileDialog.getOpenFileName(
+                self, "Choose a local Piper voice model", "", "Piper voice models (*.onnx)"
+            )
+            if not model_path:
+                self.status_label.setText("Choose a local Piper ONNX voice to enable speech output.")
+                return
+            try:
+                self.tts_model_path = save_tts_model_path(model_path)
+            except (OSError, ValueError) as exc:
+                self.status_label.setText(str(exc))
+                return
+
+        self._tts_thread = TextToSpeechThread(latest_reply, self.tts_model_path, self)
+        self._tts_thread.playback_error.connect(self._on_tts_error)
+        self._tts_thread.finished.connect(self._on_tts_finished)
+        self._tts_thread.finished.connect(self._tts_thread.deleteLater)
+        self.speak_button.setText("Stop speaking")
+        self.status_label.setText("Generating and playing speech locally…")
+        self._tts_thread.start()
+
+    def _on_tts_error(self, message: str) -> None:
+        self.status_label.setText(message)
+
+    def _on_tts_finished(self) -> None:
+        self._tts_thread = None
+        self.speak_button.setText("Read last reply")
+        self.speak_button.setEnabled(True)
+        if self.status_label.text().startswith(("Generating", "Stopping")):
+            self.status_label.setText("Offline speech session ended.")
+
     def closeEvent(self, event) -> None:
         if self._speech_thread is not None and self._speech_thread.isRunning():
             self._speech_thread.stop()
             self._speech_thread.wait(1500)
+        if self._tts_thread is not None and self._tts_thread.isRunning():
+            self._tts_thread.stop()
+            self._tts_thread.wait(1500)
         super().closeEvent(event)
 
     def _refresh_history(self) -> None:
