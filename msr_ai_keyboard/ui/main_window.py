@@ -1,15 +1,20 @@
 """Main PySide6 chat window with local conversation persistence."""
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QVBoxLayout, QWidget, QInputDialog, QMessageBox,
 )
 
 from msr_ai_keyboard.core.models import ChatMessage
+from msr_ai_keyboard.automation.desktop_controller import (
+    AutomationApproval,
+    DesktopAutomationController,
+)
+from msr_ai_keyboard.ui.automation_thread import AutomationThread
 from msr_ai_keyboard.models.chat_store import LocalChatStore
 from msr_ai_keyboard.models.storage import (
     save_selected_model,
@@ -64,6 +69,11 @@ class MainWindow(QMainWindow):
         self._model_download_thread: ModelDownloadThread | None = None
         self._speech_thread: SpeechRecognitionThread | None = None
         self._tts_thread: TextToSpeechThread | None = None
+        self._automation_thread: AutomationThread | None = None
+        self._pending_automation: AutomationApproval | None = None
+        self._automation_timer = QTimer(self)
+        self._automation_timer.setSingleShot(True)
+        self._automation_timer.timeout.connect(self._execute_pending_automation)
         self.tts_model_path = selected_tts_model_path()
         self.speech_model_path = selected_speech_model_path()
         self.messages: list[ChatMessage] = []
@@ -150,6 +160,14 @@ class MainWindow(QMainWindow):
         self.speak_button.setToolTip("Choose a local Piper voice, then read the latest assistant reply offline.")
         self.speak_button.clicked.connect(self._toggle_speech_output)
         top.addWidget(self.speak_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.type_into_app_button = QPushButton("Type into app")
+        self.type_into_app_button.setToolTip("Type approved text into the currently focused desktop application.")
+        self.type_into_app_button.clicked.connect(self._request_keyboard_typing)
+        top.addWidget(self.type_into_app_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.cancel_automation_button = QPushButton("Cancel")
+        self.cancel_automation_button.setEnabled(False)
+        self.cancel_automation_button.clicked.connect(self._cancel_pending_automation)
+        top.addWidget(self.cancel_automation_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -296,7 +314,84 @@ class MainWindow(QMainWindow):
         if self.status_label.text().startswith(("Generating", "Stopping")):
             self.status_label.setText("Offline speech session ended.")
 
+    def _request_keyboard_typing(self) -> None:
+        if self._automation_thread is not None and self._automation_thread.isRunning():
+            self.status_label.setText("A keyboard action is already running.")
+            return
+        text, accepted = QInputDialog.getMultiLineText(
+            self,
+            "Desktop keyboard action",
+            "Text to type into the currently focused application (maximum 2,000 ASCII characters):",
+        )
+        if not accepted:
+            return
+        try:
+            approval = DesktopAutomationController.approve_text(text)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Cannot approve keyboard action", str(exc))
+            return
+
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Confirm desktop keyboard action")
+        confirmation.setText(
+            "The following exact text will be typed into whichever application is focused "
+            "after the countdown. Do not target password or sensitive fields."
+        )
+        confirmation.setDetailedText(approval.payload)
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            return
+
+        self._pending_automation = approval
+        self.type_into_app_button.setEnabled(False)
+        self.cancel_automation_button.setEnabled(True)
+        self.status_label.setText(
+            "Approved once. Switch to the target app now — typing starts in 3 seconds."
+        )
+        self._automation_timer.start(3000)
+
+    def _cancel_pending_automation(self) -> None:
+        self._automation_timer.stop()
+        self._pending_automation = None
+        self.type_into_app_button.setEnabled(True)
+        self.cancel_automation_button.setEnabled(False)
+        self.status_label.setText("Pending keyboard action cancelled.")
+
+    def _execute_pending_automation(self) -> None:
+        approval = self._pending_automation
+        self._pending_automation = None
+        self.cancel_automation_button.setEnabled(False)
+        if approval is None:
+            self.type_into_app_button.setEnabled(True)
+            return
+        self._automation_thread = AutomationThread(approval, parent=self)
+        self._automation_thread.action_finished.connect(self._on_automation_finished)
+        self._automation_thread.action_failed.connect(self._on_automation_failed)
+        self._automation_thread.finished.connect(self._on_automation_thread_finished)
+        self._automation_thread.finished.connect(self._automation_thread.deleteLater)
+        self.status_label.setText("Typing the approved text into the focused application…")
+        self._automation_thread.start()
+
+    def _on_automation_finished(self, message: str) -> None:
+        self.status_label.setText(message)
+
+    def _on_automation_failed(self, message: str) -> None:
+        self.status_label.setText(f"Desktop automation failed: {message}")
+
+    def _on_automation_thread_finished(self) -> None:
+        self._automation_thread = None
+        self.type_into_app_button.setEnabled(True)
+        self.cancel_automation_button.setEnabled(False)
+
     def closeEvent(self, event) -> None:
+        self._automation_timer.stop()
+        self._pending_automation = None
+        if self._automation_thread is not None and self._automation_thread.isRunning():
+            self._automation_thread.wait(6000)
         if self._speech_thread is not None and self._speech_thread.isRunning():
             self._speech_thread.stop()
             self._speech_thread.wait(1500)
