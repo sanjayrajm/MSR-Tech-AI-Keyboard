@@ -54,8 +54,8 @@ class CommandOrchestrator:
                         "event": "command_handler_failed",
                         "request_id": request.request_id,
                         "command_status": "failed",
+                        "exception_type": type(exc).__name__,
                     },
-                    exc_info=(type(exc), exc, exc.__traceback__),
                 )
                 return CommandResponse(
                     status="failed",
