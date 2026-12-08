@@ -174,7 +174,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
-- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Local user-triggered screen capture and OCR with text-coordinate reporting are implemented as an optional feature. OCR-selected mouse movement and single-click actions require target selection, exact-coordinate confirmation, and a cancellable countdown. A local Windows Start Menu shortcut discovery and one-use app-launch approval service is implemented; its search/approval UI is integrated; real Windows Start Menu discovery and launch acceptance testing are still pending. Windows WMI brightness detection and explicitly approved brightness changes are also implemented for displays that expose the WMI interface; install the optional `brightness` extra. Scroll/drag and download-only workflows remain planned Phase 18 desktop-agent work.
+- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Local user-triggered screen capture and OCR with text-coordinate reporting are implemented as an optional feature. OCR-selected mouse movement and single-click actions require target selection, exact-coordinate confirmation, and a cancellable countdown. A local Windows Start Menu shortcut discovery and one-use app-launch approval service is implemented; its search/approval UI is integrated; real Windows Start Menu discovery and launch acceptance testing are still pending. Windows WMI brightness detection and explicitly approved brightness changes are also implemented for displays that expose the WMI interface; install the optional `brightness` extra. Vertical scrolling at the current pointer position is limited to ten wheel notches and requires one-use approval. A short allowlist of keyboard navigation/save shortcuts is also available with explicit confirmation. Drag and download-only workflows remain planned.
 
 ## Current implementation status
 
@@ -193,7 +193,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
 - Opt-in local GGUF benchmark for model load time, generation speed, and optional process memory.
 - Local command skills for safe arithmetic, local date/time, and help; unknown requests continue to the selected local language model.
-- Tamil voice quality validation, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
+- Tamil voice quality validation, Unicode keyboard input, drag actions, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
