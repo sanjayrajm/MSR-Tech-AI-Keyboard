@@ -22,7 +22,10 @@ from msr_ai_keyboard.browser.controller import (
 )
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
 from msr_ai_keyboard.automation.app_launcher import ApprovedAppLauncher, find_installed_apps
-from msr_ai_keyboard.automation.brightness_controller import BrightnessError, WindowsBrightnessController
+from msr_ai_keyboard.automation.brightness_controller import (
+    BrightnessError,
+    WindowsBrightnessController,
+)
 from msr_ai_keyboard.automation.desktop_controller import (
     AutomationApproval,
     DesktopAutomationController,
@@ -533,7 +536,6 @@ class MainWindow(QMainWindow):
         self.browser_button.setEnabled(True)
 
     def _adjust_display_brightness(self) -> None:
-        controller = None
         try:
             controller = WindowsBrightnessController()
             state = controller.read_state()
@@ -549,7 +551,7 @@ class MainWindow(QMainWindow):
         )
         selected, accepted = QInputDialog.getItem(
             self, "Choose display brightness",
-            f"Current brightness: {state.current}%\\nChoose a supported brightness level:",
+            f"Current brightness: {state.current}%\nChoose a supported brightness level:",
             level_options, current_index, False,
         )
         if not accepted:
