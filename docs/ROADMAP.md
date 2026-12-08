@@ -71,7 +71,18 @@
 - [ ] Test real audio playback and voice quality on Windows
 - [ ] Evaluate and document Tamil voice model quality and licensing
 
+## Phase 08 — Permission-based desktop keyboard automation
+- [x] Add a local keyboard controller with explicit one-use approval objects
+- [x] Add allowlisted key and common shortcut validation
+- [x] Add a 500-character ASCII typing limit
+- [x] Add exact-payload confirmation and three-second target-app handoff
+- [x] Add cancellation during the pre-action countdown
+- [x] Execute approved typing in a background Qt worker
+- [x] Add tests with a fake keyboard backend
+- [ ] Test focus handoff and typing on a Windows desktop
+- [ ] Design and test Unicode/Tamil keyboard input
+- [ ] Add more actions only after individual permission and safety reviews
+
 ## Later phases
-- Phase 08: Permission-based keyboard and desktop automation
 - Phase 09: Permission-based browser automation
 - Phase 10: Windows packaging, installer, updates, and release validation
