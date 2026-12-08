@@ -36,4 +36,18 @@ def run_packaging_smoke_test(*, require_optional: bool = False) -> tuple[int, di
             if require_optional:
                 results["ok"] = False
 
+    if require_optional and results["optional"].get("playwright") == "ok":
+        try:
+            from playwright.sync_api import sync_playwright
+
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(headless=True)
+                browser.close()
+            results["optional"]["chromium"] = "launch ok"
+        except Exception as exc:
+            results["optional"]["chromium"] = (
+                f"FAILED: {type(exc).__name__}: {exc}"
+            )
+            results["ok"] = False
+
     return (0 if results["ok"] else 1), results
