@@ -17,3 +17,16 @@ def test_require_optional_needs_smoke_test_flag():
     with pytest.raises(SystemExit) as error:
         main(["--require-optional"])
     assert error.value.code == 2
+
+
+
+def test_packaging_smoke_test_writes_report_file(monkeypatch, tmp_path):
+    report_path = tmp_path / "diagnostics.json"
+    monkeypatch.setenv("MSR_PACKAGING_REPORT", str(report_path))
+    monkeypatch.setattr(
+        "msr_ai_keyboard.diagnostics.run_packaging_smoke_test",
+        lambda require_optional=False: (0, {"ok": True}),
+    )
+
+    assert main(["--packaging-smoke-test"]) == 0
+    assert '"ok": true' in report_path.read_text(encoding="utf-8")
