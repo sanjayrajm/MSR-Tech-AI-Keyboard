@@ -3,7 +3,6 @@ import pytest
 from msr_ai_keyboard.vision.screen_reader import (
     LocalScreenReader,
     ScreenReadResult,
-    ScreenReaderRuntimeUnavailable,
     ScreenTextBlock,
     find_screen_text,
 )
