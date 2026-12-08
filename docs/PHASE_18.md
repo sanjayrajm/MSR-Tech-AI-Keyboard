@@ -43,7 +43,7 @@ The DNS guard, local screen OCR implementation, and their unit tests are committ
 
 ## Remaining
 
-Mouse movement/click approval, safe application launching, Windows brightness control, and download-only workflows are not implemented yet. OCR accuracy depends on display scaling, font size, contrast, and installed Tesseract language data. A real Windows desktop test is still required.
+Scroll and expanded keyboard actions, safe application launching, Windows brightness control, and download-only workflows are not implemented yet. Mouse actions are implemented behind explicit approval but still need real Windows testing. OCR accuracy depends on display scaling, font size, contrast, and installed Tesseract language data. A real Windows desktop test is still required.
 
 ## Approved mouse interaction increment
 
