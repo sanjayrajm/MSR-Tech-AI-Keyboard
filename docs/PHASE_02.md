@@ -7,7 +7,7 @@
 - Conversation sidebar and New conversation action.
 - Message composer with Enter-to-send and clickable Send action.
 - Local user-message rendering; no network or AI response is fabricated.
-- Disabled microphone control with a Phase 4 explanation.
+- Disabled microphone control with a Phase 5 explanation.
 - UI-independent message model with UTC timestamps and validation.
 - Unit tests for message creation and blank-message rejection.
 - UI smoke tests for window startup, message sending, and starting a new conversation.
