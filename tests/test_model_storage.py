@@ -1,0 +1,38 @@
+from pathlib import Path
+
+import pytest
+
+from msr_ai_keyboard.models.storage import model_directory, validate_gguf
+
+
+def test_model_directory_is_created_under_user_data(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr("msr_ai_keyboard.models.storage.os.name", "nt")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+
+    result = model_directory()
+
+    assert result == tmp_path / "MSR Tech" / "AI Keyboard" / "models"
+    assert result.is_dir()
+
+
+def test_validate_gguf_accepts_model_file(tmp_path) -> None:
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"x" * (1024 * 1024))
+
+    assert validate_gguf(model) == model.resolve()
+
+
+def test_validate_gguf_rejects_wrong_extension(tmp_path) -> None:
+    model = tmp_path / "model.bin"
+    model.write_bytes(b"x" * (1024 * 1024))
+
+    with pytest.raises(ValueError, match="GGUF"):
+        validate_gguf(model)
+
+
+def test_validate_gguf_rejects_tiny_file(tmp_path) -> None:
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"small")
+
+    with pytest.raises(ValueError, match="small"):
+        validate_gguf(model)
