@@ -41,7 +41,6 @@ def benchmark_model(
             ) from exc
         model_factory = Llama
 
-    thread_count = threads or (os.cpu_count() or 1)
     started = perf_counter()
     try:
         model = model_factory(
@@ -86,7 +85,7 @@ def benchmark_model(
         "model_size_mb": round(path.stat().st_size / (1024 * 1024), 2),
         "context_size": context_size,
         "threads_requested": threads,
-        "threads_effective": thread_count,
+        "threads_mode": "automatic" if threads == 0 else "manual",
         "gpu_layers": gpu_layers,
         "max_tokens": max_tokens,
         "load_seconds": round(load_seconds, 3),
