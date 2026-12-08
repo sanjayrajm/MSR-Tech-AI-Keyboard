@@ -73,7 +73,7 @@ class LocalChatStore:
 
     def create_conversation(self, title: str = "New conversation") -> int:
         now = self._now()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             cursor = connection.execute(
                 "INSERT INTO conversations(title, created_at, updated_at) VALUES (?, ?, ?)",
                 (title.strip() or "New conversation", now, now),
@@ -81,7 +81,7 @@ class LocalChatStore:
             return int(cursor.lastrowid)
 
     def list_conversations(self) -> list[StoredConversation]:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             rows = connection.execute(
                 "SELECT id, title, created_at, updated_at FROM conversations "
                 "ORDER BY updated_at DESC, id DESC"
@@ -89,7 +89,7 @@ class LocalChatStore:
         return [StoredConversation(**dict(row)) for row in rows]
 
     def get_messages(self, conversation_id: int) -> list[StoredMessage]:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             exists = connection.execute(
                 "SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)
             ).fetchone()
@@ -109,7 +109,7 @@ class LocalChatStore:
         if not cleaned:
             raise ValueError("Message content cannot be empty.")
         now = self._now()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             exists = connection.execute(
                 "SELECT title FROM conversations WHERE id = ?", (conversation_id,)
             ).fetchone()
@@ -136,5 +136,5 @@ class LocalChatStore:
             return int(cursor.lastrowid)
 
     def delete_conversation(self, conversation_id: int) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
