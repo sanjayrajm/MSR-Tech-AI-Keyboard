@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 APP_NAME = "MSR Tech AI Keyboard"
-OPTIONAL_MODULES = ("llama_cpp", "vosk", "faster_whisper", "ctranslate2", "sounddevice", "piper", "pyautogui", "playwright")
+OPTIONAL_MODULES = ("llama_cpp", "vosk", "faster_whisper", "ctranslate2", "sounddevice", "piper", "pyautogui", "playwright", "pytesseract", "PIL")
 
 def main() -> int:
     if importlib.util.find_spec("PyInstaller") is None:
