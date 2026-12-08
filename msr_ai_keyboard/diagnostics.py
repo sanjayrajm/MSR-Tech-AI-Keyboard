@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import importlib
+import os
+from pathlib import Path
+import sys
 from typing import Any
 
 
@@ -38,6 +41,10 @@ def run_packaging_smoke_test(*, require_optional: bool = False) -> tuple[int, di
 
     if require_optional and results["optional"].get("playwright") == "ok":
         try:
+            if getattr(sys, "frozen", False):
+                bundled_browsers = Path(sys._MEIPASS) / "ms-playwright"
+                if bundled_browsers.is_dir():
+                    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(bundled_browsers)
             from playwright.sync_api import sync_playwright
 
             with sync_playwright() as playwright:
