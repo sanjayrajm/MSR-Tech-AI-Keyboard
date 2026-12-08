@@ -56,6 +56,17 @@ Use **Download starter model** in the app to download the catalog model (Qwen3 4
 
 The model catalogue currently lists Indian English, Hindi, Gujarati, Telugu, and other languages, but does not list a Tamil model. Indian-English transcription quality may be limited, especially with Tamil-English mixed speech, names, or code. The microphone is activated only by the user. Audio is processed locally, is not uploaded, and is not saved as a recording. Transcripts are not automatically sent.
 
+## Permission-based browser assistant
+
+Install the optional browser dependency and Chromium runtime:
+
+    python -m pip install -e ".[browser]"
+    python -m playwright install chromium
+
+Click **Browser assistant** to open a public HTTP/HTTPS website and retrieve its visible page text. The browser window is visible and uses a temporary, non-persistent context. It can optionally fill one visible text input or textarea using a CSS selector. Form submission requires a second confirmation that displays the website, selector, and exact value.
+
+The browser rejects localhost/private IP addresses, embedded URL credentials, and non-HTTP(S) schemes. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
+
 ## Permission-based desktop typing
 
 Install the optional keyboard automation dependency with the Windows setup command above, or run:
@@ -107,7 +118,8 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
-- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, browser automation, Windows UI automation, and installer remain future work.
+- Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
+- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and installer remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
