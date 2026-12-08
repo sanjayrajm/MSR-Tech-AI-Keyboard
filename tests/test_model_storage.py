@@ -55,3 +55,36 @@ def test_selected_model_path_is_saved_and_loaded(monkeypatch, tmp_path) -> None:
 
     assert saved == model.resolve()
     assert selected_model_path() == model.resolve()
+
+
+def test_speech_model_path_is_saved_and_loaded(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import (
+        save_speech_model_path,
+        selected_speech_model_path,
+    )
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "vosk-model"
+    (model / "am").mkdir(parents=True)
+    (model / "conf").mkdir()
+
+    assert save_speech_model_path(model) == model.resolve()
+    assert selected_speech_model_path() == model.resolve()
+
+
+def test_speech_model_path_rejects_non_vosk_folder(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import save_speech_model_path
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "wrong-model"
+    model.mkdir()
+    with pytest.raises(ValueError, match="Vosk"):
+        save_speech_model_path(model)
