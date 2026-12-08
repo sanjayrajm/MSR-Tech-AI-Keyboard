@@ -22,6 +22,7 @@ from msr_ai_keyboard.browser.controller import (
 )
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
 from msr_ai_keyboard.automation.app_launcher import ApprovedAppLauncher, find_installed_apps
+from msr_ai_keyboard.automation.brightness_controller import BrightnessError, WindowsBrightnessController
 from msr_ai_keyboard.automation.desktop_controller import (
     AutomationApproval,
     DesktopAutomationController,
@@ -206,12 +207,16 @@ class MainWindow(QMainWindow):
         self.launch_app_button = QPushButton("Open installed app")
         self.launch_app_button.setToolTip("Search only Windows Start Menu shortcuts; confirm the exact shortcut before opening.")
         self.launch_app_button.clicked.connect(self._launch_installed_app)
+        self.brightness_button = QPushButton("Display brightness")
+        self.brightness_button.setToolTip("Detect supported Windows brightness levels and request confirmation before changing them.")
+        self.brightness_button.clicked.connect(self._adjust_display_brightness)
         content.addLayout(top)
         desktop_tools = QHBoxLayout()
         desktop_tools.addStretch(1)
         desktop_tools.addWidget(self.locate_move_button)
         desktop_tools.addWidget(self.locate_click_button)
         desktop_tools.addWidget(self.launch_app_button)
+        desktop_tools.addWidget(self.brightness_button)
         content.addLayout(desktop_tools)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -526,6 +531,57 @@ class MainWindow(QMainWindow):
     def _on_browser_thread_finished(self) -> None:
         self._browser_thread = None
         self.browser_button.setEnabled(True)
+
+    def _adjust_display_brightness(self) -> None:
+        controller = None
+        try:
+            controller = WindowsBrightnessController()
+            state = controller.read_state()
+        except BrightnessError as exc:
+            QMessageBox.information(self, "Display brightness unavailable", str(exc))
+            self.status_label.setText("Display brightness control is unavailable on this display.")
+            return
+
+        level_options = [str(level) for level in state.supported_levels]
+        current_index = (
+            level_options.index(str(state.current))
+            if str(state.current) in level_options else 0
+        )
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose display brightness",
+            f"Current brightness: {state.current}%\\nChoose a supported brightness level:",
+            level_options, current_index, False,
+        )
+        if not accepted:
+            return
+        target = int(selected)
+        try:
+            approval = controller.approve(target)
+        except (BrightnessError, ValueError) as exc:
+            QMessageBox.warning(self, "Brightness approval unavailable", str(exc))
+            return
+
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Approve brightness change")
+        confirmation.setText(f"Change display brightness from {state.current}% to {target}%?")
+        confirmation.setInformativeText(
+            "This changes the Windows display brightness setting. "
+            "The action is limited to one approved change."
+        )
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            controller.apply(approval)
+        except BrightnessError as exc:
+            QMessageBox.warning(self, "Brightness change failed", str(exc))
+            self.status_label.setText(f"Brightness change failed: {exc}")
+            return
+        self.status_label.setText(f"Display brightness changed to {target}%.")
 
     def _launch_installed_app(self) -> None:
         query, accepted = QInputDialog.getText(
