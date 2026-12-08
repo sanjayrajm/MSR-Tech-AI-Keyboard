@@ -21,6 +21,7 @@ from msr_ai_keyboard.browser.controller import (
     validate_workflow,
 )
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
+from msr_ai_keyboard.automation.app_launcher import ApprovedAppLauncher, find_installed_apps
 from msr_ai_keyboard.automation.desktop_controller import (
     AutomationApproval,
     DesktopAutomationController,
@@ -202,11 +203,15 @@ class MainWindow(QMainWindow):
         self.locate_move_button.clicked.connect(lambda: self._locate_screen_target("move"))
         self.locate_click_button = QPushButton("Locate & click")
         self.locate_click_button.clicked.connect(lambda: self._locate_screen_target("click"))
+        self.launch_app_button = QPushButton("Open installed app")
+        self.launch_app_button.setToolTip("Search only Windows Start Menu shortcuts; confirm the exact shortcut before opening.")
+        self.launch_app_button.clicked.connect(self._launch_installed_app)
         content.addLayout(top)
         desktop_tools = QHBoxLayout()
         desktop_tools.addStretch(1)
         desktop_tools.addWidget(self.locate_move_button)
         desktop_tools.addWidget(self.locate_click_button)
+        desktop_tools.addWidget(self.launch_app_button)
         content.addLayout(desktop_tools)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -521,6 +526,55 @@ class MainWindow(QMainWindow):
     def _on_browser_thread_finished(self) -> None:
         self._browser_thread = None
         self.browser_button.setEnabled(True)
+
+    def _launch_installed_app(self) -> None:
+        query, accepted = QInputDialog.getText(
+            self, "Open installed application",
+            "Search installed apps by name (Windows Start Menu shortcuts only):",
+        )
+        if not accepted:
+            return
+        try:
+            matches = find_installed_apps(query)
+        except ValueError as exc:
+            QMessageBox.information(self, "Application search", str(exc))
+            return
+        if not matches:
+            QMessageBox.information(
+                self, "Application search",
+                "No matching Start Menu shortcut was found. Apps without a Start Menu shortcut are not listed.",
+            )
+            return
+        choices = [f"{app.name} — {app.shortcut_path}" for app in matches]
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose installed application",
+            "Select the exact Start Menu shortcut:", choices, 0, False,
+        )
+        if not accepted:
+            return
+        app = matches[choices.index(selected)]
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Approve application launch")
+        confirmation.setText(f"Open {app.name}?")
+        confirmation.setInformativeText(
+            f"Start Menu shortcut: {app.shortcut_path}\\n"
+            "Windows will open this shortcut. Review the name and path before approving. "
+            "The assistant will not run a command or request administrator access."
+        )
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            ApprovedAppLauncher().launch(ApprovedAppLauncher().approve(app))
+        except Exception as exc:
+            QMessageBox.warning(self, "Application launch failed", str(exc))
+            self.status_label.setText(f"Application launch failed: {exc}")
+            return
+        self.status_label.setText(f"Opened approved Start Menu shortcut: {app.name}")
 
     def _read_screen(self) -> None:
         if self._screen_thread is not None and self._screen_thread.isRunning():
