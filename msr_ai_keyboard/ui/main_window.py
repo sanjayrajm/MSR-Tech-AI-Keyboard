@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.assistant.intent_router import route_local_command
+from msr_ai_keyboard.assistant.action_proposals import ActionProposalError, parse_action_proposal
 from msr_ai_keyboard.browser.controller import (
     BrowserAutomationController,
     BrowserSubmissionApproval,
@@ -788,7 +789,50 @@ class MainWindow(QMainWindow):
         self._refresh_history()
 
     def _on_ai_reply(self, reply: str) -> None:
-        self._append_assistant_message(reply)
+        try:
+            proposal = parse_action_proposal(reply)
+        except ActionProposalError as exc:
+            self._append_assistant_message(
+                reply + "\\n\\n[Action proposal rejected: " + str(exc) + "]"
+            )
+            return
+
+        if proposal is None:
+            self._append_assistant_message(reply)
+            return
+
+        self._append_assistant_message(proposal.visible_text or "The assistant proposed a desktop action.")
+        if self._automation_thread is not None and self._automation_thread.isRunning():
+            self.status_label.setText("An automation action is already running; proposal not queued.")
+            return
+        if self._pending_automation is not None or self._automation_timer.isActive():
+            self.status_label.setText("Another keyboard action is already awaiting approval.")
+            return
+
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Review AI-proposed keyboard action")
+        confirmation.setText(
+            "The local AI suggested typing the exact text below into the currently focused app. "
+            "Nothing will happen unless you approve."
+        )
+        confirmation.setInformativeText("Exact text to type:\\n\\n" + proposal.approval.payload)
+        confirmation.setDetailedText(proposal.approval.payload)
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            self.status_label.setText("AI-proposed keyboard action declined.")
+            return
+
+        self._pending_automation = proposal.approval
+        self.type_into_app_button.setEnabled(False)
+        self.cancel_automation_button.setEnabled(True)
+        self.status_label.setText(
+            "AI-proposed action approved once. Switch to the target app; typing starts in 3 seconds."
+        )
+        self._automation_timer.start(3000)
 
     def _on_ai_error(self, message: str) -> None:
         self._append_assistant_message(message)
