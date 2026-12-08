@@ -95,6 +95,7 @@ class MainWindow(QMainWindow):
         self._browser_thread: BrowserAutomationThread | None = None
         self._screen_thread: ScreenReadThread | None = None
         self._screen_query = ""
+        self._screen_destination_query = ""
         self._screen_action = ""
         self._pending_automation: AutomationApproval | None = None
         self._automation_timer = QTimer(self)
@@ -207,6 +208,9 @@ class MainWindow(QMainWindow):
         self.locate_move_button.clicked.connect(lambda: self._locate_screen_target("move"))
         self.locate_click_button = QPushButton("Locate & click")
         self.locate_click_button.clicked.connect(lambda: self._locate_screen_target("click"))
+        self.locate_drag_button = QPushButton("Locate & drag")
+        self.locate_drag_button.setToolTip("Select OCR source and destination text, then approve one left-button drag.")
+        self.locate_drag_button.clicked.connect(lambda: self._locate_screen_target("drag"))
         self.launch_app_button = QPushButton("Open installed app")
         self.launch_app_button.setToolTip("Search only Windows Start Menu shortcuts; confirm the exact shortcut before opening.")
         self.launch_app_button.clicked.connect(self._launch_installed_app)
@@ -224,6 +228,7 @@ class MainWindow(QMainWindow):
         desktop_tools.addStretch(1)
         desktop_tools.addWidget(self.locate_move_button)
         desktop_tools.addWidget(self.locate_click_button)
+        desktop_tools.addWidget(self.locate_drag_button)
         desktop_tools.addWidget(self.launch_app_button)
         desktop_tools.addWidget(self.brightness_button)
         desktop_tools.addWidget(self.scroll_page_button)
@@ -666,7 +671,7 @@ class MainWindow(QMainWindow):
         self._screen_thread.start()
 
     def _locate_screen_target(self, action: str) -> None:
-        if action not in {"move", "click"}:
+        if action not in {"move", "click", "drag"}:
             return
         if self._screen_thread is not None and self._screen_thread.isRunning():
             self.status_label.setText("Screen reading is already running.")
@@ -678,11 +683,24 @@ class MainWindow(QMainWindow):
         if not accepted or not query.strip():
             return
         self._screen_query = query.strip()
+        self._screen_destination_query = ""
+        if action == "drag":
+            destination, destination_accepted = QInputDialog.getText(
+                self, "Locate drag destination",
+                "Enter the visible destination text to drag to:",
+            )
+            if not destination_accepted or not destination.strip():
+                return
+            self._screen_destination_query = destination.strip()
         self._screen_action = action
         self.screen_read_button.setEnabled(False)
         self.locate_move_button.setEnabled(False)
         self.locate_click_button.setEnabled(False)
-        self.status_label.setText(f"Looking for {self._screen_query!r} using local OCR…")
+        self.locate_drag_button.setEnabled(False)
+        search_status = f"Looking for {self._screen_query!r}"
+        if self._screen_destination_query:
+            search_status += f" and {self._screen_destination_query!r}"
+        self.status_label.setText(search_status + " using local OCR…")
         self._screen_thread = ScreenReadThread(parent=self)
         self._screen_thread.screen_ready.connect(self._on_screen_read_ready)
         self._screen_thread.screen_failed.connect(self._on_screen_read_failed)
@@ -692,41 +710,77 @@ class MainWindow(QMainWindow):
 
     def _on_screen_read_ready(self, result: ScreenReadResult) -> None:
         if self._screen_action:
-            matches = find_screen_text(result, self._screen_query)
-            if not matches:
+            source_matches = find_screen_text(result, self._screen_query)
+            if not source_matches:
                 QMessageBox.information(self, "Target not found", f'No visible text matched "{self._screen_query}".')
                 self.status_label.setText("No matching screen target found.")
                 return
-            choices = [
+            source_choices = [
                 f'"{item.text}" at ({item.center[0]}, {item.center[1]})'
-                for item in matches[:20]
+                for item in source_matches[:20]
             ]
-            choice, accepted = QInputDialog.getItem(
-                self, "Choose screen target", "Select the exact OCR match:", choices, 0, False
+            source_choice, accepted = QInputDialog.getItem(
+                self, "Choose source target", "Select the exact OCR source:", source_choices, 0, False
             )
             if not accepted:
                 self.status_label.setText("Target selection cancelled.")
                 return
-            target = matches[choices.index(choice)]
-            x, y = target.center
-            try:
-                if self._screen_action == "move":
-                    approval = DesktopAutomationController.approve_mouse_move(x, y, result.width, result.height)
-                    action_text = "Move the mouse pointer"
-                else:
-                    approval = DesktopAutomationController.approve_mouse_click(x, y, result.width, result.height)
-                    action_text = "Click once with the left mouse button"
-            except ValueError as exc:
-                QMessageBox.warning(self, "Invalid screen target", str(exc))
-                return
+            source = source_matches[source_choices.index(source_choice)]
+            if self._screen_action == "drag":
+                destination_matches = find_screen_text(result, self._screen_destination_query)
+                if not destination_matches:
+                    QMessageBox.information(
+                        self, "Destination not found",
+                        f'No visible text matched "{self._screen_destination_query}".',
+                    )
+                    self.status_label.setText("No matching drag destination found.")
+                    return
+                destination_choices = [
+                    f'"{item.text}" at ({item.center[0]}, {item.center[1]})'
+                    for item in destination_matches[:20]
+                ]
+                destination_choice, accepted = QInputDialog.getItem(
+                    self, "Choose destination target", "Select the exact OCR destination:",
+                    destination_choices, 0, False,
+                )
+                if not accepted:
+                    self.status_label.setText("Drag destination selection cancelled.")
+                    return
+                destination = destination_matches[destination_choices.index(destination_choice)]
+                start_x, start_y = source.center
+                end_x, end_y = destination.center
+                try:
+                    approval = DesktopAutomationController.approve_mouse_drag(
+                        start_x, start_y, end_x, end_y, result.width, result.height
+                    )
+                except ValueError as exc:
+                    QMessageBox.warning(self, "Invalid drag targets", str(exc))
+                    return
+                action_text = "Drag once with the left mouse button"
+                details = (
+                    f'Source: "{source.text}" at ({start_x}, {start_y})\\n'
+                    f'Destination: "{destination.text}" at ({end_x}, {end_y})'
+                )
+            else:
+                x, y = source.center
+                try:
+                    if self._screen_action == "move":
+                        approval = DesktopAutomationController.approve_mouse_move(x, y, result.width, result.height)
+                        action_text = "Move the mouse pointer"
+                    else:
+                        approval = DesktopAutomationController.approve_mouse_click(x, y, result.width, result.height)
+                        action_text = "Click once with the left mouse button"
+                except ValueError as exc:
+                    QMessageBox.warning(self, "Invalid screen target", str(exc))
+                    return
+                details = f'Target: "{source.text}" at ({x}, {y})'
             confirmation = QMessageBox(self)
             confirmation.setIcon(QMessageBox.Icon.Warning)
             confirmation.setWindowTitle("Approve desktop mouse action")
-            confirmation.setText(f"{action_text} at the OCR-detected target?")
+            confirmation.setText(f"{action_text} using the selected OCR target(s)?")
             confirmation.setInformativeText(
-                f"Target text: {target.text}\nCoordinates: ({x}, {y})\n"
-                f"Captured screen: {result.width} × {result.height}\n"
-                "The action runs once after a 3-second countdown. Cancel if the screen changes."
+                f"{details}\\nCaptured screen: {result.width} × {result.height}\\n"
+                "The action runs once after a 3-second countdown. Cancel if the screen or targets change."
             )
             confirmation.setStandardButtons(
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
@@ -735,18 +789,10 @@ class MainWindow(QMainWindow):
             if confirmation.exec() != QMessageBox.StandardButton.Yes:
                 self.status_label.setText("Mouse action cancelled.")
                 return
-            self._pending_automation = approval
-            self.type_into_app_button.setEnabled(False)
-            self.screen_read_button.setEnabled(False)
-            self.locate_move_button.setEnabled(False)
-            self.locate_click_button.setEnabled(False)
-            self.scroll_page_button.setEnabled(False)
-            self.shortcut_button.setEnabled(False)
-            self.cancel_automation_button.setEnabled(True)
-            self.status_label.setText(
-                f"Approved once. Mouse action at ({x}, {y}) in 3 seconds. Press Cancel to stop."
+            self._queue_approved_automation(
+                approval,
+                f"Approved once. {action_text} starts in 3 seconds. Press Cancel to stop.",
             )
-            self._automation_timer.start(3000)
             return
         lines = [f"Screen size: {result.width} × {result.height} pixels"]
         if self._screen_query:
@@ -769,7 +815,7 @@ class MainWindow(QMainWindow):
             )
         if not result.blocks:
             lines.append("No readable text was detected.")
-        QMessageBox.information(self, "Local screen reading", "\n".join(lines)[:12000])
+        QMessageBox.information(self, "Local screen reading", "\\n".join(lines)[:12000])
         self.status_label.setText(
             f"Local OCR finished • {len(result.blocks)} text line(s) detected. No clicks were made."
         )
@@ -784,6 +830,7 @@ class MainWindow(QMainWindow):
             self.screen_read_button.setEnabled(True)
             self.locate_move_button.setEnabled(True)
             self.locate_click_button.setEnabled(True)
+            self.locate_drag_button.setEnabled(True)
 
     def _request_keyboard_typing(self) -> None:
         if self._automation_thread is not None and self._automation_thread.isRunning():
@@ -880,7 +927,7 @@ class MainWindow(QMainWindow):
     def _queue_approved_automation(self, approval: AutomationApproval, status: str) -> None:
         self._pending_automation = approval
         for button in (self.type_into_app_button, self.screen_read_button, self.locate_move_button,
-                       self.locate_click_button, self.scroll_page_button, self.shortcut_button):
+                       self.locate_click_button, self.locate_drag_button, self.scroll_page_button, self.shortcut_button):
             button.setEnabled(False)
         self.cancel_automation_button.setEnabled(True)
         self.status_label.setText(status)
@@ -893,6 +940,7 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
+        self.locate_drag_button.setEnabled(True)
         self.scroll_page_button.setEnabled(True)
         self.shortcut_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
@@ -907,6 +955,7 @@ class MainWindow(QMainWindow):
             self.screen_read_button.setEnabled(True)
             self.locate_move_button.setEnabled(True)
             self.locate_click_button.setEnabled(True)
+            self.locate_drag_button.setEnabled(True)
             self.scroll_page_button.setEnabled(True)
             self.shortcut_button.setEnabled(True)
             return
@@ -915,7 +964,7 @@ class MainWindow(QMainWindow):
         self._automation_thread.action_failed.connect(self._on_automation_failed)
         self._automation_thread.finished.connect(self._on_automation_thread_finished)
         self._automation_thread.finished.connect(self._automation_thread.deleteLater)
-        action_name = {"mouse_move": "Moving the approved mouse target", "mouse_click": "Clicking the approved target", "type_text": "Typing approved text", "press_key": "Pressing approved key", "hotkey": "Running approved shortcut", "scroll": "Scrolling at the approved pointer position"}.get(approval.action, "Running approved desktop action")
+        action_name = {"mouse_move": "Moving the approved mouse target", "mouse_click": "Clicking the approved target", "mouse_drag": "Dragging between approved OCR targets", "type_text": "Typing approved text", "press_key": "Pressing approved key", "hotkey": "Running approved shortcut", "scroll": "Scrolling at the approved pointer position"}.get(approval.action, "Running approved desktop action")
         self.status_label.setText(action_name + "…")
         self._automation_thread.start()
 
@@ -931,6 +980,7 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
+        self.locate_drag_button.setEnabled(True)
         self.scroll_page_button.setEnabled(True)
         self.shortcut_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
