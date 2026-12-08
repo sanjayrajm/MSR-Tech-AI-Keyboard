@@ -8,6 +8,7 @@ from msr_ai_keyboard.runtime.benchmark import BenchmarkError, benchmark_model
 class FakeModel:
     def create_chat_completion(self, **kwargs):
         assert kwargs["temperature"] == 0.0
+        assert kwargs["messages"][0]["role"] == "user"
         return {
             "usage": {"prompt_tokens": 12, "completion_tokens": 20},
             "choices": [{"message": {"content": "A short benchmark response."}}],
@@ -23,6 +24,7 @@ def test_benchmark_model_reports_configuration_and_metrics(tmp_path):
         context_size=1024,
         threads=4,
         gpu_layers=0,
+        prompt="தமிழில் அல்காரிதம் என்றால் என்ன?",
         model_factory=lambda **kwargs: FakeModel(),
     )
 
