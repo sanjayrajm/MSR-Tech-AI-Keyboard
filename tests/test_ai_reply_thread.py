@@ -27,6 +27,7 @@ def test_ai_reply_thread_emits_provider_reply() -> None:
     thread.start()
     assert spy.wait(5000)
     thread.wait()
+    app.processEvents()
 
     assert spy.at(0)[0] == "AI response"
 
@@ -39,6 +40,7 @@ def test_ai_reply_thread_emits_safe_error_message() -> None:
     thread.start()
     assert spy.wait(5000)
     thread.wait()
+    app.processEvents()
 
     error_message = spy.at(0)[0]
     assert "couldn't reach the AI service" in error_message
