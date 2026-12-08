@@ -21,15 +21,19 @@ def test_main_window_opens_and_shows_welcome_message() -> None:
     window.close()
 
 
-def test_send_message_and_new_conversation() -> None:
+def test_send_message_uses_local_command_service_and_new_conversation() -> None:
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
 
     window.input.setText("Open Chrome")
     window._send_message()
 
-    assert len(window.messages) == 1
+    assert len(window.messages) == 2
+    assert window.messages[0].role == "user"
     assert window.messages[0].content == "Open Chrome"
+    assert window.messages[1].role == "assistant"
+    assert "not connected yet" in window.messages[1].content
+    assert "no AI or system action was run" in window.messages[1].content
     assert window.input.text() == ""
 
     window._new_chat()
