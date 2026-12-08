@@ -13,12 +13,9 @@
 - [x] Add chat workspace, conversation sidebar, and welcome state
 - [x] Add message composer with Enter-to-send and Send button
 - [x] Render user messages locally without pretending an AI service is connected
-- [x] Add disabled microphone placeholder with Phase 5 explanation
 - [x] Add UI-independent message model and unit tests
 - [x] Add desktop UI smoke tests
 - [x] Add Windows GitHub Actions CI for Python 3.11 and 3.12
-- [x] Document Windows setup, run commands, and current limitations
-- [ ] Confirm Windows CI test run passes
 - [ ] Run manual GUI acceptance check on a Windows machine
 
 ## Phase 03 — Backend application services
@@ -34,14 +31,28 @@
 - [x] Add per-user local model storage and GGUF validation
 - [x] Add public GGUF model download utility
 - [x] Add in-app GGUF file picker and background model loading
-- [x] Add one-click starter GGUF download from the public model catalog
+- [x] Add one-click starter GGUF download
 - [x] Remember selected model between launches
 - [x] Connect local model provider to the desktop chat
-- [x] Add local runtime setup guidance and architecture documentation
-- [x] Add tests for local model validation and provider role mapping
-- [ ] Build and test the embedded inference dependency on Windows
-- [ ] Download a compatible GGUF model and verify a real local response
+- [ ] Build and test embedded inference dependency on Windows
+- [ ] Verify a real local response on target hardware
 - [ ] Expand model catalog and add download progress/cancel controls
 
+## Phase 05 — Local conversation memory
+- [x] Add SQLite conversation and message schema
+- [x] Store user and assistant messages locally
+- [x] Generate conversation titles from the first user message
+- [x] Restore the latest conversation on startup
+- [x] Load conversations from the sidebar
+- [x] Create separate conversations with New conversation
+- [x] Add database persistence and validation tests
+- [ ] Add rename and delete controls to the conversation UI
+- [ ] Add configurable history/context limits for model prompts
+- [ ] Add optional local database encryption strategy
+
 ## Later phases
-See the full module sequence in the root README. Each phase must have tests and documentation before integration.
+- Phase 06: Voice input and speech-to-text
+- Phase 07: Local text-to-speech and voice output
+- Phase 08: Permission-based keyboard and desktop automation
+- Phase 09: Permission-based browser automation
+- Phase 10: Windows packaging, installer, updates, and release validation
