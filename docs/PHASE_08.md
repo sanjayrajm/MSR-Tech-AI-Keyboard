@@ -1,9 +1,8 @@
 # Phase 08 — Permission-based desktop automation
 
 ## Scope in this phase
-- Type a user-supplied ASCII text snippet into the currently focused application.
-- Press a restricted allowlist of navigation/editing keys.
-- Trigger a small allowlist of common shortcuts.
+- The desktop UI exposes user-supplied ASCII text typing into the currently focused application.
+- The controller and tests also define a restricted allowlist of navigation/editing keys and common shortcuts for later UI integration.
 - Require a visible confirmation for the exact payload before execution.
 - Run the approved action in a background Qt worker.
 - Keep approval one-use; no persistent automation permission is stored.
