@@ -14,6 +14,8 @@ cloud AI API.
 - Local model directory, GGUF validation, and remembered model selection.
 - In-app GGUF file picker and background model loading so the window stays responsive.
 - Public Hugging Face GGUF download utility.
+- Curated starter-model catalog entry with a verified public Qwen2.5 3B Q4_K_M file.
+- In-app starter-model download button with a background download worker.
 - Environment-based local model selection and runtime tuning.
 - No API key is required or read by the application.
 - Tests for local model path validation.
@@ -35,7 +37,7 @@ stored in Git.
 
 ## Not yet complete
 
-- In-app model downloading/catalog UI (model file picker is implemented).
+- Expand the in-app model catalog beyond the starter model and add download progress/cancel controls.
 - Verified model catalog with licenses and hardware requirements.
 - GPU backend selection and hardware-specific builds.
 - Persistent local conversation history.
