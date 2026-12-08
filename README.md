@@ -113,7 +113,7 @@ Install the optional keyboard automation dependency with the Windows setup comma
 
 Click **Type into app**, enter the text, and inspect the exact text shown in the confirmation dialog. After you approve, you have three seconds to switch to the intended application. The app types the text once into the currently focused window. A pending action can be cancelled during the countdown. Each action requires a new confirmation; no permission is remembered between launches. Phases 16–17 also support strict `msr-action` response blocks from the local model. Parsing never executes a proposal; the app shows a separate approval dialog before typing, navigation, or form filling. Model-proposed browser actions cannot submit forms.
 
-The first version accepts up to 500 ASCII characters and a restricted key/shortcut allowlist in its automation service. It does not execute shell commands, launch programs, delete files, or run scripts. Unicode and Tamil keyboard input are not yet supported. Do not use this feature in password fields or sensitive applications.
+The first version accepts up to 500 ASCII characters. The shortcut UI offers Ctrl+F, Ctrl+L, Ctrl+T, Ctrl+Tab, Ctrl+Shift+Tab, Alt+Tab, and Ctrl+S; other combinations are rejected by the controller. Scroll page offers 1–10 wheel notches up or down at the current pointer position. Each shortcut and scroll action requires a separate Cancel-default confirmation and a cancellable three-second countdown. It does not execute shell commands, launch programs, delete files, or run scripts. Unicode and Tamil keyboard input are not yet supported. Do not use this feature in password fields or sensitive applications.
 
 ## Windows display brightness
 
