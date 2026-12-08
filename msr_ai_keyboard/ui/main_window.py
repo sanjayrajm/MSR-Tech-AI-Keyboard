@@ -44,6 +44,8 @@ from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
 from msr_ai_keyboard.ui.speech_recognition_thread import SpeechRecognitionThread
 from msr_ai_keyboard.ui.text_to_speech_thread import TextToSpeechThread
 from msr_ai_keyboard.ui.whisper_recognition_thread import WhisperRecognitionThread
+from msr_ai_keyboard.vision.screen_reader import ScreenReadResult, find_screen_text
+from msr_ai_keyboard.ui.screen_read_thread import ScreenReadThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -86,6 +88,8 @@ class MainWindow(QMainWindow):
         self._tts_thread: TextToSpeechThread | None = None
         self._automation_thread: AutomationThread | None = None
         self._browser_thread: BrowserAutomationThread | None = None
+        self._screen_thread: ScreenReadThread | None = None
+        self._screen_query = ""
         self._pending_automation: AutomationApproval | None = None
         self._automation_timer = QTimer(self)
         self._automation_timer.setSingleShot(True)
@@ -189,6 +193,10 @@ class MainWindow(QMainWindow):
         self.browser_button.setToolTip("Open and inspect a public website, or fill a permitted text field with confirmation.")
         self.browser_button.clicked.connect(self._start_browser_workflow)
         top.addWidget(self.browser_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.screen_read_button = QPushButton("Read screen")
+        self.screen_read_button.setToolTip("Capture the screen only when clicked and read visible text locally with OCR.")
+        self.screen_read_button.clicked.connect(self._read_screen)
+        top.addWidget(self.screen_read_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -504,6 +512,62 @@ class MainWindow(QMainWindow):
         self._browser_thread = None
         self.browser_button.setEnabled(True)
 
+    def _read_screen(self) -> None:
+        if self._screen_thread is not None and self._screen_thread.isRunning():
+            self.status_label.setText("Screen reading is already running.")
+            return
+        query, accepted = QInputDialog.getText(
+            self,
+            "Read desktop screen",
+            "Optional: text to locate (for example, Download). Leave blank to read all visible text:",
+        )
+        if not accepted:
+            return
+        self._screen_query = query.strip()
+        self.screen_read_button.setEnabled(False)
+        self.status_label.setText("Capturing the screen and running local OCR…")
+        self._screen_thread = ScreenReadThread(parent=self)
+        self._screen_thread.screen_ready.connect(self._on_screen_read_ready)
+        self._screen_thread.screen_failed.connect(self._on_screen_read_failed)
+        self._screen_thread.finished.connect(self._on_screen_read_finished)
+        self._screen_thread.finished.connect(self._screen_thread.deleteLater)
+        self._screen_thread.start()
+
+    def _on_screen_read_ready(self, result: ScreenReadResult) -> None:
+        lines = [f"Screen size: {result.width} × {result.height} pixels"]
+        if self._screen_query:
+            matches = find_screen_text(result, self._screen_query)
+            if not matches:
+                lines.append(f'No visible text matched "{self._screen_query}".')
+            else:
+                lines.append(f'Found "{self._screen_query}" in {len(matches)} location(s):')
+                for block in matches[:20]:
+                    center_x, center_y = block.center
+                    lines.append(
+                        f'• "{block.text}" — center ({center_x}, {center_y}), '
+                        f'box {block.x},{block.y},{block.width},{block.height}'
+                    )
+        else:
+            lines.append("Visible text (OCR):")
+            lines.extend(
+                f'• {block.text} — box {block.x},{block.y},{block.width},{block.height}'
+                for block in result.blocks[:80]
+            )
+        if not result.blocks:
+            lines.append("No readable text was detected.")
+        QMessageBox.information(self, "Local screen reading", "\n".join(lines)[:12000])
+        self.status_label.setText(
+            f"Local OCR finished • {len(result.blocks)} text line(s) detected. No clicks were made."
+        )
+
+    def _on_screen_read_failed(self, message: str) -> None:
+        self.status_label.setText(f"Screen reading unavailable: {message}")
+        QMessageBox.warning(self, "Screen reading unavailable", message)
+
+    def _on_screen_read_finished(self) -> None:
+        self._screen_thread = None
+        self.screen_read_button.setEnabled(True)
+
     def _request_keyboard_typing(self) -> None:
         if self._automation_thread is not None and self._automation_thread.isRunning():
             self.status_label.setText("A keyboard action is already running.")
@@ -580,6 +644,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self._automation_timer.stop()
+        if self._screen_thread is not None and self._screen_thread.isRunning():
+            self._screen_thread.wait(15000)
         if self._browser_thread is not None and self._browser_thread.isRunning():
             self._browser_thread.wait(35000)
         self._pending_automation = None
