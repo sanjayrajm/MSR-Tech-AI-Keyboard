@@ -1,13 +1,17 @@
-"""Main PySide6 chat window for the first frontend milestone."""
+"""Main PySide6 chat window with local conversation persistence."""
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+from PySide6.QtWidgets import (
+    QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
-    QVBoxLayout, QWidget)
+    QVBoxLayout, QWidget,
+)
+
 from msr_ai_keyboard.core.models import ChatMessage
-from msr_ai_keyboard.providers.base import AIProvider
+from msr_ai_keyboard.models.chat_store import LocalChatStore
 from msr_ai_keyboard.models.storage import save_selected_model
 from msr_ai_keyboard.models.catalog import STARTER_MODEL
+from msr_ai_keyboard.providers.base import AIProvider
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
@@ -35,23 +39,31 @@ QLabel#role { color: #f5b544; font-size: 11px; font-weight: 700; }
 QFrame#composer { background: #101a2d; border: 1px solid #283a57; border-radius: 17px; }
 """
 
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
         ai_provider: AIProvider | None = None,
+        chat_store: LocalChatStore | None = None,
     ) -> None:
         super().__init__()
         self.ai_provider = ai_provider
+        self.chat_store = chat_store or LocalChatStore()
         self._ai_thread: AIReplyThread | None = None
         self._model_load_thread: ModelLoadThread | None = None
         self._model_download_thread: ModelDownloadThread | None = None
+        self.messages: list[ChatMessage] = []
+        conversations = self.chat_store.list_conversations()
+        self.conversation_id = (
+            conversations[0].id if conversations else self.chat_store.create_conversation()
+        )
         self.setWindowTitle("MSR Tech AI Keyboard")
         self.resize(1180, 760)
         self.setMinimumSize(850, 600)
         self.setStyleSheet(STYLESHEET)
-        self.messages: list[ChatMessage] = []
         self._build_ui()
-        self._show_welcome()
+        self._refresh_history()
+        self._load_conversation_by_id(self.conversation_id)
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -80,12 +92,12 @@ class MainWindow(QMainWindow):
         history_label.setStyleSheet("font-size: 10px; font-weight: 700; letter-spacing: 1px;")
         side.addWidget(history_label)
         self.history = QListWidget()
-        self.history.addItem(QListWidgetItem("✦  Welcome to MSR AI"))
-        self.history.setToolTip("Conversation history is a visual placeholder in Phase 2.")
+        self.history.itemClicked.connect(self._on_history_item_clicked)
+        self.history.setToolTip("Your conversations are stored locally on this computer.")
         side.addWidget(self.history, 1)
         side.addStretch(0)
         side.addWidget(QLabel("LOCAL AI  •  EMBEDDED ENGINE"))
-        privacy = QLabel("Your microphone is off until you choose to enable it.")
+        privacy = QLabel("Chat history stays in this computer's application data folder.")
         privacy.setObjectName("muted")
         privacy.setWordWrap(True)
         side.addWidget(privacy)
@@ -105,8 +117,13 @@ class MainWindow(QMainWindow):
         title_col.addWidget(subtitle)
         top.addLayout(title_col)
         top.addStretch(1)
-        self.model_badge = QLabel("●  LOCAL MODEL READY" if self.ai_provider is not None else "●  MODEL SETUP")
-        self.model_badge.setStyleSheet("color: #f5b544; background: #332816; padding: 8px 11px; border-radius: 10px; font-size: 10px; font-weight: 800;")
+        self.model_badge = QLabel(
+            "●  LOCAL MODEL READY" if self.ai_provider is not None else "●  MODEL SETUP"
+        )
+        self.model_badge.setStyleSheet(
+            "color: #f5b544; background: #332816; padding: 8px 11px; "
+            "border-radius: 10px; font-size: 10px; font-weight: 800;"
+        )
         top.addWidget(self.model_badge, 0, Qt.AlignmentFlag.AlignTop)
         self.choose_model_button = QPushButton("Choose GGUF model")
         self.choose_model_button.clicked.connect(self._choose_model)
@@ -140,7 +157,7 @@ class MainWindow(QMainWindow):
         composer_layout.addWidget(self.input, 1)
         self.mic_button = QPushButton("🎙")
         self.mic_button.setEnabled(False)
-        self.mic_button.setToolTip("Microphone integration arrives in Phase 5.")
+        self.mic_button.setToolTip("Microphone integration is planned for a later phase.")
         self.mic_button.setFixedWidth(44)
         composer_layout.addWidget(self.mic_button)
         self.send_button = QPushButton("Send  ➤")
@@ -148,7 +165,10 @@ class MainWindow(QMainWindow):
         self.send_button.clicked.connect(self._send_message)
         composer_layout.addWidget(self.send_button)
         content.addWidget(composer)
-        footer = QLabel("Local inference • No cloud API keys • Voice and computer control are separate modules")
+        footer = QLabel(
+            "Local inference • No cloud API keys • Local conversation history • "
+            "Voice and computer control are separate modules"
+        )
         footer.setObjectName("muted")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("font-size: 11px;")
@@ -158,21 +178,64 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+N"), self, activated=self._new_chat)
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
 
+    def _refresh_history(self) -> None:
+        self.history.clear()
+        selected_item = None
+        for conversation in self.chat_store.list_conversations():
+            item = QListWidgetItem(conversation.title)
+            item.setData(Qt.ItemDataRole.UserRole, conversation.id)
+            self.history.addItem(item)
+            if conversation.id == self.conversation_id:
+                selected_item = item
+        if selected_item is not None:
+            self.history.setCurrentItem(selected_item)
+
+    def _clear_rendered_messages(self) -> None:
+        while self.message_layout.count() > 1:
+            item = self.message_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                while item.layout().count():
+                    child = item.layout().takeAt(0)
+                    if child.widget() is not None:
+                        child.widget().deleteLater()
+
+    def _load_conversation_by_id(self, conversation_id: int) -> None:
+        if self._ai_thread is not None and self._ai_thread.isRunning():
+            return
+        self.conversation_id = conversation_id
+        self.messages = [
+            ChatMessage(
+                role=stored.role,
+                content=stored.content,
+                created_at=__import__("datetime").datetime.fromisoformat(stored.created_at),
+            )
+            for stored in self.chat_store.get_messages(conversation_id)
+        ]
+        self._clear_rendered_messages()
+        if self.messages:
+            for message in self.messages:
+                self._add_message(message.role, message.content)
+        else:
+            self._show_welcome()
+        self._refresh_history()
+
+    def _on_history_item_clicked(self, item: QListWidgetItem) -> None:
+        conversation_id = item.data(Qt.ItemDataRole.UserRole)
+        if conversation_id is not None:
+            self._load_conversation_by_id(int(conversation_id))
+
     def _choose_model(self) -> None:
         if self._model_load_thread is not None and self._model_load_thread.isRunning():
             return
         if self._model_download_thread is not None and self._model_download_thread.isRunning():
             return
         model_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Choose a local GGUF model",
-            "",
-            "GGUF models (*.gguf)",
+            self, "Choose a local GGUF model", "", "GGUF models (*.gguf)"
         )
-        if not model_path:
-            return
-
-        self._start_model_load(model_path)
+        if model_path:
+            self._start_model_load(model_path)
 
     def _start_model_load(self, model_path: str) -> None:
         self.choose_model_button.setEnabled(False)
@@ -186,10 +249,7 @@ class MainWindow(QMainWindow):
         self._model_load_thread.start()
 
     def _download_starter_model(self) -> None:
-        if (
-            self._model_download_thread is not None
-            and self._model_download_thread.isRunning()
-        ):
+        if self._model_download_thread is not None and self._model_download_thread.isRunning():
             return
         if self._model_load_thread is not None and self._model_load_thread.isRunning():
             return
@@ -204,7 +264,9 @@ class MainWindow(QMainWindow):
         self._model_download_thread.start()
 
     def _on_model_download_ready(self, model_path: str) -> None:
-        self._append_assistant_message("Starter model downloaded. Loading it into the local runtime now.")
+        self._append_assistant_message(
+            "Starter model downloaded. Loading it into the local runtime now."
+        )
         self._start_model_load(model_path)
 
     def _on_model_download_error(self, message: str) -> None:
@@ -221,7 +283,9 @@ class MainWindow(QMainWindow):
         self.ai_provider = provider
         save_selected_model(provider.model_path)
         self.model_badge.setText("●  LOCAL MODEL READY")
-        self._append_assistant_message("Local AI model loaded successfully. You can now chat offline.")
+        self._append_assistant_message(
+            "Local AI model loaded successfully. You can now chat offline."
+        )
 
     def _on_model_load_error(self, message: str) -> None:
         self.model_badge.setText("●  MODEL SETUP")
@@ -233,7 +297,12 @@ class MainWindow(QMainWindow):
         self.download_model_button.setEnabled(True)
 
     def _show_welcome(self) -> None:
-        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. Choose a local GGUF model or use Download starter model to install the built-in catalog choice. No API key is needed.")
+        self._add_message(
+            "assistant",
+            "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. "
+            "Choose a local GGUF model or use Download starter model to install the "
+            "built-in catalog choice. No API key is needed.",
+        )
 
     def _add_message(self, role: str, text: str) -> None:
         card = QFrame()
@@ -266,9 +335,11 @@ class MainWindow(QMainWindow):
         if not text:
             return
         message = ChatMessage.create("user", text)
+        self.chat_store.add_message(self.conversation_id, "user", message.content)
         self.messages.append(message)
         self._add_message("user", message.content)
         self.input.clear()
+        self._refresh_history()
 
         if self.ai_provider is None:
             self._append_assistant_message(
@@ -291,8 +362,10 @@ class MainWindow(QMainWindow):
 
     def _append_assistant_message(self, text: str) -> None:
         assistant_message = ChatMessage.create("assistant", text)
+        self.chat_store.add_message(self.conversation_id, "assistant", assistant_message.content)
         self.messages.append(assistant_message)
         self._add_message("assistant", assistant_message.content)
+        self._refresh_history()
 
     def _on_ai_reply(self, reply: str) -> None:
         self._append_assistant_message(reply)
@@ -313,15 +386,9 @@ class MainWindow(QMainWindow):
             return
         if self.ai_provider is not None:
             self.ai_provider.reset_conversation()
+        self.conversation_id = self.chat_store.create_conversation()
         self.messages.clear()
-        while self.message_layout.count() > 1:
-            item = self.message_layout.takeAt(0)
-            if item.widget() is not None:
-                item.widget().deleteLater()
-            elif item.layout() is not None:
-                while item.layout().count():
-                    child = item.layout().takeAt(0)
-                    if child.widget() is not None:
-                        child.widget().deleteLater()
+        self._clear_rendered_messages()
         self._show_welcome()
+        self._refresh_history()
         self.input.setFocus()
