@@ -558,7 +558,7 @@ class MainWindow(QMainWindow):
         confirmation.setWindowTitle("Approve application launch")
         confirmation.setText(f"Open {app.name}?")
         confirmation.setInformativeText(
-            f"Start Menu shortcut: {app.shortcut_path}\\n"
+            f"Start Menu shortcut: {app.shortcut_path}\n"
             "Windows will open this shortcut. Review the name and path before approving. "
             "The assistant will not run a command or request administrator access."
         )
@@ -569,7 +569,8 @@ class MainWindow(QMainWindow):
         if confirmation.exec() != QMessageBox.StandardButton.Yes:
             return
         try:
-            ApprovedAppLauncher().launch(ApprovedAppLauncher().approve(app))
+            launcher = ApprovedAppLauncher()
+            launcher.launch(launcher.approve(app))
         except Exception as exc:
             QMessageBox.warning(self, "Application launch failed", str(exc))
             self.status_label.setText(f"Application launch failed: {exc}")
