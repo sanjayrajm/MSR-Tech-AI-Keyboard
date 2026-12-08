@@ -116,17 +116,38 @@ class DesktopAutomationController:
         return AutomationApproval("mouse_click", payload)
 
     @classmethod
+    def approve_mouse_drag(
+        cls, start_x: int, start_y: int, end_x: int, end_y: int, width: int, height: int
+    ) -> AutomationApproval:
+        import json
+        cls._validate_mouse_point(start_x, start_y, width, height)
+        cls._validate_mouse_point(end_x, end_y, width, height)
+        if (start_x, start_y) == (end_x, end_y):
+            raise ValueError("Drag start and end targets must be different.")
+        payload = json.dumps({
+            "start_x": start_x, "start_y": start_y, "end_x": end_x, "end_y": end_y,
+            "width": width, "height": height, "button": "left",
+        }, sort_keys=True)
+        return AutomationApproval("mouse_drag", payload)
+
+    @classmethod
     def _validate_mouse_approval(cls, approval: AutomationApproval) -> dict:
         import json
         try:
             data = json.loads(approval.payload)
-            cls._validate_mouse_point(data["x"], data["y"], data["width"], data["height"])
+            if approval.action == "mouse_drag":
+                cls._validate_mouse_point(data["start_x"], data["start_y"], data["width"], data["height"])
+                cls._validate_mouse_point(data["end_x"], data["end_y"], data["width"], data["height"])
+                if (data["start_x"], data["start_y"]) == (data["end_x"], data["end_y"]):
+                    raise ValueError("Drag start and end targets must be different.")
+            else:
+                cls._validate_mouse_point(data["x"], data["y"], data["width"], data["height"])
         except (TypeError, ValueError, KeyError) as exc:
             raise AutomationDenied("The mouse approval payload is invalid.") from exc
-        expected = {"x", "y", "width", "height"}
-        if approval.action == "mouse_click":
+        expected = {"start_x", "start_y", "end_x", "end_y", "width", "height", "button"} if approval.action == "mouse_drag" else {"x", "y", "width", "height"}
+        if approval.action in {"mouse_click", "mouse_drag"}:
             expected.add("button")
-            if data.get("button") not in {"left", "right", "middle"}:
+            if data.get("button") not in ({"left"} if approval.action == "mouse_drag" else {"left", "right", "middle"}):
                 raise AutomationDenied("The mouse button is not permitted.")
         if set(data) != expected:
             raise AutomationDenied("The mouse approval contains unexpected fields.")
@@ -150,12 +171,14 @@ class DesktopAutomationController:
             except (TypeError, ValueError) as exc:
                 raise AutomationDenied("The scroll approval payload is invalid.") from exc
             validated = self.approve_scroll(amount)
-        elif approval.action in {"mouse_move", "mouse_click"}:
+        elif approval.action in {"mouse_move", "mouse_click", "mouse_drag"}:
             data = self._validate_mouse_approval(approval)
             if approval.action == "mouse_move":
                 validated = self.approve_mouse_move(data["x"], data["y"], data["width"], data["height"])
-            else:
+            elif approval.action == "mouse_click":
                 validated = self.approve_mouse_click(data["x"], data["y"], data["width"], data["height"], data["button"])
+            else:
+                validated = self.approve_mouse_drag(data["start_x"], data["start_y"], data["end_x"], data["end_y"], data["width"], data["height"])
         else:
             raise AutomationDenied("This desktop automation action is not supported.")
         if validated != approval:
@@ -173,8 +196,11 @@ class DesktopAutomationController:
                 raise AutomationDenied("The screen dimensions changed after capture. Read the screen again before acting.")
             if approval.action == "mouse_move":
                 keyboard.moveTo(data["x"], data["y"], duration=0.15)
-            else:
+            elif approval.action == "mouse_click":
                 keyboard.click(data["x"], data["y"], clicks=1, button=data["button"])
+            else:
+                keyboard.moveTo(data["start_x"], data["start_y"], duration=0.15)
+                keyboard.dragTo(data["end_x"], data["end_y"], duration=0.5, button="left")
         elif approval.action == "type_text":
             keyboard.write(approval.payload, interval=0.01)
         elif approval.action == "press_key":
