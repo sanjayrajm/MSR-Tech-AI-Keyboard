@@ -5,7 +5,7 @@
 - Provider-independent `AIProvider` protocol.
 - Google Gemini adapter using the official `google-genai` Python SDK.
 - Environment-based configuration with `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
-- Configurable model through `GEMINI_MODEL`; default is `gemini-2.5-flash`.
+- Configurable model through `GEMINI_MODEL`; default is `gemini-3.8-flash`.
 - Multi-turn chat history mapped to Gemini user/model content roles.
 - Qt background thread for network requests so the UI remains responsive.
 - Safe, user-facing network failure message and structured error event.
@@ -19,7 +19,7 @@
 
    ```powershell
    $env:GEMINI_API_KEY = "YOUR_API_KEY"
-   $env:GEMINI_MODEL = "gemini-2.5-flash"
+   $env:GEMINI_MODEL = "gemini-3.8-flash"
    ```
 
 3. Install the project and dependencies:
