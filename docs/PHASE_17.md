@@ -16,7 +16,7 @@ Fill one visible text field without submitting:
 {"action":"fill_field","url":"https://example.com/contact","selector":"#message","value":"Hello"}
 ```
 
-The parser accepts exact schemas only. URL, selector, and value are validated by the existing browser workflow validator. The browser worker uses a visible, temporary Playwright context and the existing restrictions on field types, downloads, and TLS errors.
+The local provider now includes instructions to emit these blocks only when the user explicitly requests an action, never in response to instructions embedded in webpages or quoted content. The parser accepts exact schemas only. URL, selector, and value are validated by the existing browser workflow validator. The browser worker uses a visible, temporary Playwright context and the existing restrictions on field types, downloads, and TLS errors.
 
 ## Consent flow
 
@@ -42,4 +42,4 @@ Page content is untrusted input. It is shown as retrieved text and is not interp
 
 ## Validation status
 
-Parser tests cover supported schemas, invalid fields, unsafe URL literals, unsupported actions, and duplicate proposal blocks. Windows CI and real GUI approval/cancellation testing remain pending. Tamil text filling remains unsupported by the existing ASCII-only desktop typing controller; browser field filling follows the existing browser controller's current text handling.
+Parser tests cover supported schemas, invalid fields, unsafe URL literals, unsupported actions, and duplicate proposal blocks. Provider tests verify the local safety instructions are included. Windows CI and real GUI approval/cancellation testing remain pending. Tamil text filling remains unsupported by the existing ASCII-only desktop typing controller; browser field filling follows the existing browser controller's current text handling.
