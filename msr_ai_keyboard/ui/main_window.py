@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEd
     QVBoxLayout, QWidget)
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.providers.base import AIProvider
+from msr_ai_keyboard.models.storage import save_selected_model
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 
@@ -173,6 +174,7 @@ class MainWindow(QMainWindow):
 
     def _on_model_ready(self, provider: AIProvider) -> None:
         self.ai_provider = provider
+        save_selected_model(provider.model_path)
         self.model_badge.setText("●  LOCAL MODEL READY")
         self._append_assistant_message("Local AI model loaded successfully. You can now chat offline.")
 
