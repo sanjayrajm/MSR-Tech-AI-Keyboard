@@ -540,6 +540,31 @@ class MainWindow(QMainWindow):
         self._screen_thread.finished.connect(self._screen_thread.deleteLater)
         self._screen_thread.start()
 
+    def _locate_screen_target(self, action: str) -> None:
+        if action not in {"move", "click"}:
+            return
+        if self._screen_thread is not None and self._screen_thread.isRunning():
+            self.status_label.setText("Screen reading is already running.")
+            return
+        query, accepted = QInputDialog.getText(
+            self, "Locate desktop target",
+            "Enter the visible text to locate (for example, Download):",
+        )
+        if not accepted or not query.strip():
+            return
+        self._screen_query = query.strip()
+        self._screen_action = action
+        self.screen_read_button.setEnabled(False)
+        self.locate_move_button.setEnabled(False)
+        self.locate_click_button.setEnabled(False)
+        self.status_label.setText(f"Looking for {self._screen_query!r} using local OCR…")
+        self._screen_thread = ScreenReadThread(parent=self)
+        self._screen_thread.screen_ready.connect(self._on_screen_read_ready)
+        self._screen_thread.screen_failed.connect(self._on_screen_read_failed)
+        self._screen_thread.finished.connect(self._on_screen_read_finished)
+        self._screen_thread.finished.connect(self._screen_thread.deleteLater)
+        self._screen_thread.start()
+
     def _on_screen_read_ready(self, result: ScreenReadResult) -> None:
         lines = [f"Screen size: {result.width} × {result.height} pixels"]
         if self._screen_query:
