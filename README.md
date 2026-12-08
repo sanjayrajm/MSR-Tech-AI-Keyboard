@@ -103,7 +103,7 @@ Install the optional screen-reading dependencies:
 
 Install the Windows Tesseract OCR application separately and make sure tesseract.exe is on PATH. If it is installed in a custom folder, set TESSERACT_CMD to its full executable path. OCR language packs must be installed in Tesseract; English is the usual default, and Tamil OCR requires the Tamil trained-data pack.
 
-Click **Read screen**, optionally enter a label such as **Download**, and the app captures the current screen only after that user action. OCR runs locally in a background thread and reports matching text with its bounding-box coordinates. OCR results are untrusted screen content. This first screen-reading increment does not move the mouse or click anything; mouse target approval and click automation are separate upcoming work. No screenshot is saved to chat history.
+Click **Read screen**, optionally enter a label such as **Download**, and the app captures the current screen only after that user action. OCR runs locally in a background thread and reports matching text with its bounding-box coordinates. OCR results are untrusted screen content. No screenshot is saved to chat history. Use **Locate & move** or **Locate & click** to select an OCR match, inspect its exact coordinates, and approve a one-time action with a cancellable countdown.
 
 ## Permission-based desktop typing
 
@@ -166,7 +166,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
-- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Local user-triggered screen capture and OCR with text-coordinate reporting are implemented as an optional feature. OCR-selected mouse movement and single-click actions now require target selection, exact-coordinate confirmation, and a cancellable countdown. OCR-guided mouse movement and single-click are implemented with explicit confirmation. A local Windows Start Menu shortcut discovery and one-use app-launch approval service is implemented; its search/approval UI is integrated; real Windows Start Menu discovery and launch acceptance testing are still pending. Scroll/drag, brightness control, and download-only workflows remain planned Phase 18 desktop-agent work.
+- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Local user-triggered screen capture and OCR with text-coordinate reporting are implemented as an optional feature. OCR-selected mouse movement and single-click actions require target selection, exact-coordinate confirmation, and a cancellable countdown. A local Windows Start Menu shortcut discovery and one-use app-launch approval service is implemented; its search/approval UI is integrated; real Windows Start Menu discovery and launch acceptance testing are still pending. Scroll/drag, brightness control, and download-only workflows remain planned Phase 18 desktop-agent work.
 
 ## Current implementation status
 
@@ -178,7 +178,8 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Optional faster-whisper CPU INT8 offline WAV and microphone transcription with Tamil/English/Hindi hints and automatic language detection.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
-- User-triggered local screen reading with OCR text and target coordinates; mouse clicks are not yet enabled.
+- User-triggered local screen reading with OCR text and target coordinates, plus explicitly approved OCR-guided mouse movement and single-click.
+- Local Windows Start Menu app discovery and a visible search/selection/approval flow for launching exact .lnk shortcuts.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
