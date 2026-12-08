@@ -17,7 +17,7 @@ The inference engine, speech recognizer, and speech synthesizer run inside the a
 
 ## Windows installer and release build
 
-The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
+The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a packaged executable smoke test and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
 
 ## Windows setup
 
@@ -97,6 +97,17 @@ Optional model tuning:
 - `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
 - `MSR_AI_GPU_LAYERS`: GPU layers; default 0 (CPU-only).
 
+## Verify a packaged Windows build
+
+After running `python scripts/build_windows.py`, run:
+
+```powershell
+.\dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe --packaging-smoke-test
+.\dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe --packaging-smoke-test --require-optional
+```
+
+The strict test imports the optional runtimes and launches bundled Chromium headlessly. It does not replace real model, microphone, speaker, or clean-machine GUI acceptance tests.
+
 ## Run tests
 
 ```powershell
@@ -124,6 +135,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
+- Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
 - Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
