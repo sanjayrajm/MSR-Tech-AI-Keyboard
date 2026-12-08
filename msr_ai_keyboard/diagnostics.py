@@ -18,6 +18,8 @@ OPTIONAL_MODULES = (
     "piper",
     "pyautogui",
     "playwright",
+    "pytesseract",
+    "PIL",
 )
 
 
