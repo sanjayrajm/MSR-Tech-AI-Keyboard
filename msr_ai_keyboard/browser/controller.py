@@ -129,6 +129,15 @@ class BrowserAutomationController:
                     ignore_https_errors=False,
                     service_workers="block",
                 )
+                def guard_request(route):
+                    try:
+                        validate_http_url(route.request.url)
+                    except ValueError:
+                        route.abort()
+                    else:
+                        route.continue_()
+
+                context.route("**/*", guard_request)
                 page = context.new_page()
                 page.set_default_timeout(10000)
                 page.goto(validated.url, wait_until="domcontentloaded", timeout=30000)
@@ -159,6 +168,8 @@ class BrowserAutomationController:
                     # Submission is only reachable through a separately confirmed UI workflow.
                     submit.click()
 
+                # Keep the visible window open briefly so the user can see the page and action.
+                page.wait_for_timeout(8000)
                 page_text = page.locator("body").inner_text(timeout=10000)
                 title = page.title()
                 result = f"Website: {page.url}\nTitle: {title}\n\n{page_text}"
