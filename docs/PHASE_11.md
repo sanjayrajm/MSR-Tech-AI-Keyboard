@@ -4,7 +4,8 @@
 - A command-line packaging smoke test that imports Qt and every optional runtime.
 - Strict mode that fails if llama.cpp, Vosk, sounddevice, Piper, PyAutoGUI, or Playwright cannot import.
 - Strict smoke test launches bundled Chromium headlessly to verify the browser binary is usable.
-- Release workflow now runs the test suite and syntax checks before packaging.
+- Windows CI now runs a dedicated full-dependency frozen-app build and smoke-test job on pushes and pull requests.
+- The release workflow also runs the test suite and syntax checks before packaging.
 - Release workflow installs Chromium, packages its browser binaries with the app, and runs the frozen executable smoke test before creating an installer or release.
 
 ## Smoke test locally
