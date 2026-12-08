@@ -7,7 +7,7 @@ from msr_ai_keyboard.assistant.intent_router import UnsafeExpression, calculate,
     ("2 + 3 * 4", "14"),
     ("(12 - 2) / 5", "2"),
     ("2 ** 8", "256"),
-    ("-7 % 3", "-1"),
+    ("-7 % 3", "2"),
 ])
 def test_calculate_basic_arithmetic(expression, expected):
     assert calculate(expression) == expected
