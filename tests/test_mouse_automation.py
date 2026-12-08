@@ -117,3 +117,27 @@ def test_drag_payload_rejects_extra_fields():
     payload = '{"button":"left","end_x":30,"end_y":40,"height":720,"start_x":10,"start_y":20,"width":1280,"extra":true}'
     with pytest.raises(AutomationDenied, match="unexpected fields"):
         controller.execute(AutomationApproval("mouse_drag", payload))
+
+
+def test_drag_approval_can_only_be_used_once():
+    class DragMouse(FakeMouse):
+        def dragTo(self, x, y, duration=0, button="left"):
+            self.calls.append(("drag", x, y, duration, button))
+    mouse = DragMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_drag(20, 30, 400, 500, 1280, 720)
+    controller.execute(approval)
+    with pytest.raises(AutomationDenied, match="already been used"):
+        controller.execute(approval)
+    assert mouse.calls == [
+        ("move", 20, 30, 0.15),
+        ("drag", 400, 500, 0.5, "left"),
+    ]
+
+
+def test_drag_payload_rejects_non_left_button():
+    from msr_ai_keyboard.automation.desktop_controller import AutomationApproval
+    controller = DesktopAutomationController(FakeMouse())
+    payload = '{"button":"right","end_x":30,"end_y":40,"height":720,"start_x":10,"start_y":20,"width":1280}'
+    with pytest.raises(AutomationDenied, match="button is not permitted"):
+        controller.execute(AutomationApproval("mouse_drag", payload))
