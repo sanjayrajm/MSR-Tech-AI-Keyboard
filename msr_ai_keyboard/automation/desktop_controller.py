@@ -10,7 +10,7 @@ ALLOWED_KEYS = frozenset({
     "pageup", "pagedown", "space",
 })
 ALLOWED_MODIFIERS = frozenset({"ctrl", "alt", "shift", "win"})
-ALLOWED_SHORTCUT_KEYS = ALLOWED_KEYS | frozenset({
+ALLOWED_SHORTCUT_KEYS = (ALLOWED_KEYS - {"delete", "backspace"}) | frozenset({
     "a", "c", "v", "x", "z", "y", "s", "f", "n", "w", "t",
 })
 
