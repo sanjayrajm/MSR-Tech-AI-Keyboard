@@ -15,7 +15,8 @@ def test_main_window_opens_and_shows_local_model_setup(qt_app, tmp_path) -> None
 
     assert window.windowTitle() == "MSR Tech AI Keyboard"
     assert window.input is not None
-    assert window.mic_button.isEnabled() is False
+    assert window.mic_button.isEnabled() is True
+    assert "offline Vosk" in window.mic_button.toolTip()
     assert window.message_layout.count() == 2
     assert any("No API key is needed" in label.text() for label in window.findChildren(QLabel))
     assert window.history.count() == 1
