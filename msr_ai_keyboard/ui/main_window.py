@@ -1,4 +1,6 @@
 """Main PySide6 chat window with local conversation persistence."""
+from datetime import datetime
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -209,7 +211,7 @@ class MainWindow(QMainWindow):
             ChatMessage(
                 role=stored.role,
                 content=stored.content,
-                created_at=__import__("datetime").datetime.fromisoformat(stored.created_at),
+                created_at=datetime.fromisoformat(stored.created_at),
             )
             for stored in self.chat_store.get_messages(conversation_id)
         ]
