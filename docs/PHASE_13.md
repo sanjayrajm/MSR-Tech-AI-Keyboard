@@ -7,7 +7,7 @@
 - Supports an explicit language hint such as Tamil `ta`, English `en`, or automatic language detection.
 - Processes local WAV files up to 30 minutes, with mono/stereo PCM validation.
 - Includes a CLI that writes a JSON result and can optionally save the transcript as UTF-8 text.
-- Existing Vosk live microphone transcription remains unchanged.
+- Phase 14 extends this engine to microphone recording in the desktop application; see [Phase 14](PHASE_14.md).
 
 ## Install
 
@@ -32,7 +32,7 @@ For automatic language detection, omit `--language`:
 The tool prints detected language, language probability, audio duration, and transcript as JSON. Transcript output is UTF-8.
 
 ## Important scope and limitations
-- This phase adds offline WAV transcription as a separate CLI workflow. It does not yet replace the Vosk live microphone button in the desktop UI.
+- This phase introduced offline WAV transcription. Live microphone integration was added in Phase 14 as an alternative to Vosk.
 - Tamil recognition quality depends on the model size, audio clarity, accent, microphone, and code-switching. A language hint does not guarantee an accurate transcript.
 - CPU INT8 is the supported initial path. It may be slower than Vosk and can use substantial RAM, especially with larger models.
 - No audio or transcript is uploaded by this tool. Model download is a separate one-time internet operation.
