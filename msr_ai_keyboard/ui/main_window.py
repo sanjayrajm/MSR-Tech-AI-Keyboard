@@ -694,6 +694,7 @@ class MainWindow(QMainWindow):
 
         self._pending_automation = approval
         self.type_into_app_button.setEnabled(False)
+        self.screen_read_button.setEnabled(False)
         self.locate_move_button.setEnabled(False)
         self.locate_click_button.setEnabled(False)
         self.cancel_automation_button.setEnabled(True)
