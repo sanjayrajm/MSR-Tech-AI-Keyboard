@@ -83,6 +83,18 @@
 - [ ] Design and test Unicode/Tamil keyboard input
 - [ ] Add more actions only after individual permission and safety reviews
 
+## Phase 09 — Permission-based browser automation
+- [x] Add an optional Playwright browser runtime (no cloud browser service)
+- [x] Open public HTTP/HTTPS pages in a visible isolated Chromium context
+- [x] Retrieve page title and visible body text with a size limit
+- [x] Fill one visible text input or textarea using an explicit CSS selector
+- [x] Require a separate exact-payload confirmation before form submission
+- [x] Reject unsafe URL schemes, embedded credentials, localhost, and private IP literals
+- [x] Disable browser downloads and do not ignore HTTPS certificate errors
+- [x] Add background Qt worker and browser assistant UI
+- [x] Add URL/workflow validation tests
+- [ ] Test Chromium installation, navigation, and harmless forms on Windows
+- [ ] Add robust per-request DNS/IP protections and more browser controls
+
 ## Later phases
-- Phase 09: Permission-based browser automation
 - Phase 10: Windows packaging, installer, updates, and release validation
