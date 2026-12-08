@@ -1,6 +1,9 @@
 """Restricted Playwright browser workflow with explicit user consent."""
 from dataclasses import dataclass
 from ipaddress import ip_address
+import os
+from pathlib import Path
+import sys
 from urllib.parse import urlparse
 
 
@@ -110,6 +113,10 @@ class BrowserAutomationController:
             raise BrowserAutomationError("A submission approval was supplied for a non-submit workflow.")
         try:
             if self._playwright_factory is None:
+                if getattr(sys, "frozen", False):
+                    bundled_browsers = Path(sys._MEIPASS) / "ms-playwright"
+                    if bundled_browsers.is_dir():
+                        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(bundled_browsers)
                 from playwright.sync_api import sync_playwright
                 factory = sync_playwright
             else:
