@@ -581,7 +581,7 @@ class MainWindow(QMainWindow):
         confirmation.setWindowTitle("Approve exact file download")
         confirmation.setText("Download this file to the exact destination shown below?")
         confirmation.setInformativeText(
-            f"Source URL:\\n{url}\\n\\nDestination:\\n{destination}\\n\\n"
+            f"Source URL:\n{url}\n\nDestination:\n{destination}\n\n"
             "Only HTTPS is allowed. Public DNS addresses are checked, redirects are rechecked, "
             "and downloads are limited to 100 MB. Existing files are never overwritten. "
             "The downloaded file will not be opened or executed."
@@ -611,7 +611,7 @@ class MainWindow(QMainWindow):
 
     def _on_file_download_completed(self, path: str) -> None:
         self.status_label.setText("File downloaded to the approved destination.")
-        QMessageBox.information(self, "Download complete", f"Saved file:\\n{path}\\n\\nIt was not opened or executed.")
+        QMessageBox.information(self, "Download complete", f"Saved file:\n{path}\n\nIt was not opened or executed.")
 
     def _on_file_download_failed(self, message: str) -> None:
         self.status_label.setText(f"Download failed: {message}")
