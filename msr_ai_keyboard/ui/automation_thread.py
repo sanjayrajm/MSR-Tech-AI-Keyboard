@@ -26,6 +26,6 @@ class AutomationThread(QThread):
     def run(self) -> None:
         try:
             self._controller.execute(self._approval)
-            self.action_finished.emit("Approved keyboard action completed.")
+            self.action_finished.emit("Approved desktop action completed.")
         except Exception as exc:
             self.action_failed.emit(str(exc))
