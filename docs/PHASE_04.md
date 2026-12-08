@@ -14,7 +14,7 @@ cloud AI API.
 - Local model directory, GGUF validation, and remembered model selection.
 - In-app GGUF file picker and background model loading so the window stays responsive.
 - Public Hugging Face GGUF download utility.
-- Curated starter-model catalog entry with a verified public Qwen2.5 3B Q4_K_M file.
+- Curated starter-model catalog entry with a verified public Qwen3 4B Q4_K_M file.
 - In-app starter-model download button with a background download worker.
 - Environment-based local model selection and runtime tuning.
 - No API key is required or read by the application.
@@ -26,7 +26,7 @@ cloud AI API.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev,local-ai]"
-python scripts/download_model.py --repo-id Qwen/Qwen2.5-3B-Instruct-GGUF --filename qwen2.5-3b-instruct-q4_k_m.gguf
+python scripts/download_model.py --repo-id Qwen/Qwen3-4B-GGUF --filename Qwen3-4B-Q4_K_M.gguf
 $env:MSR_AI_MODEL_PATH = "FULL_PATH_TO_DOWNLOADED_GGUF"
 python -m msr_ai_keyboard
 ```
