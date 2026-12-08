@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
-MAX_TYPED_CHARACTERS = 2000
+MAX_TYPED_CHARACTERS = 500
 ALLOWED_KEYS = frozenset({
     "enter", "tab", "esc", "escape", "backspace", "delete",
     "up", "down", "left", "right", "home", "end",
