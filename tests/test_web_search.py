@@ -55,7 +55,7 @@ def test_search_requires_query_and_bounds_length():
 def test_search_rejects_private_search_provider_dns():
     def resolver(host, port, type):
         return [(2, 1, 6, "", ("10.0.0.1", port))]
-    with pytest.raises(SearchError, match="could not be safely resolved"):
+    with pytest.raises(SearchError, match="resolves to a private"):
         search_web("test", resolver=resolver)
 
 
