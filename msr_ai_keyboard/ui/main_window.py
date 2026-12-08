@@ -7,6 +7,8 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidg
 from msr_ai_keyboard.core.contracts import CommandRequest
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.services.command_service import CommandOrchestrator
+from msr_ai_keyboard.providers.base import AIProvider
+from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -32,9 +34,15 @@ QFrame#composer { background: #101a2d; border: 1px solid #283a57; border-radius:
 """
 
 class MainWindow(QMainWindow):
-    def __init__(self, command_orchestrator: CommandOrchestrator | None = None) -> None:
+    def __init__(
+        self,
+        command_orchestrator: CommandOrchestrator | None = None,
+        ai_provider: AIProvider | None = None,
+    ) -> None:
         super().__init__()
         self.command_orchestrator = command_orchestrator or CommandOrchestrator()
+        self.ai_provider = ai_provider
+        self._ai_thread: AIReplyThread | None = None
         self.setWindowTitle("MSR Tech AI Keyboard")
         self.resize(1180, 760)
         self.setMinimumSize(850, 600)
@@ -126,12 +134,12 @@ class MainWindow(QMainWindow):
         self.mic_button.setToolTip("Microphone integration arrives in Phase 4.")
         self.mic_button.setFixedWidth(44)
         composer_layout.addWidget(self.mic_button)
-        send = QPushButton("Send  ➤")
-        send.setObjectName("primary")
-        send.clicked.connect(self._send_message)
-        composer_layout.addWidget(send)
+        self.send_button = QPushButton("Send  ➤")
+        self.send_button.setObjectName("primary")
+        self.send_button.clicked.connect(self._send_message)
+        composer_layout.addWidget(self.send_button)
         content.addWidget(composer)
-        footer = QLabel("Local command orchestration is connected • AI, speech and computer control are not configured yet")
+        footer = QLabel("Gemini AI is ready when configured • Voice and computer control are not connected yet")
         footer.setObjectName("muted")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("font-size: 11px;")
@@ -179,11 +187,39 @@ class MainWindow(QMainWindow):
         self._add_message("user", message.content)
         self.input.clear()
 
-        request = CommandRequest(text=message.content, source="desktop")
-        result = self.command_orchestrator.process(request)
-        assistant_message = ChatMessage.create("assistant", result.message)
+        if self.ai_provider is None:
+            request = CommandRequest(text=message.content, source="desktop")
+            result = self.command_orchestrator.process(request)
+            self._append_assistant_message(result.message)
+            return
+
+        self.input.setEnabled(False)
+        self.send_button.setEnabled(False)
+        self.send_button.setText("Thinking…")
+        self._ai_thread = AIReplyThread(self.ai_provider, tuple(self.messages), self)
+        self._ai_thread.reply_ready.connect(self._on_ai_reply)
+        self._ai_thread.request_failed.connect(self._on_ai_error)
+        self._ai_thread.finished.connect(self._on_ai_thread_finished)
+        self._ai_thread.finished.connect(self._ai_thread.deleteLater)
+        self._ai_thread.start()
+
+    def _append_assistant_message(self, text: str) -> None:
+        assistant_message = ChatMessage.create("assistant", text)
         self.messages.append(assistant_message)
         self._add_message("assistant", assistant_message.content)
+
+    def _on_ai_reply(self, reply: str) -> None:
+        self._append_assistant_message(reply)
+
+    def _on_ai_error(self, message: str) -> None:
+        self._append_assistant_message(message)
+
+    def _on_ai_thread_finished(self) -> None:
+        self._ai_thread = None
+        self.input.setEnabled(True)
+        self.send_button.setEnabled(True)
+        self.send_button.setText("Send  ➤")
+        self.input.setFocus()
 
     def _new_chat(self) -> None:
         self.messages.clear()
