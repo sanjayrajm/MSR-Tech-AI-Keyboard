@@ -92,7 +92,7 @@ Install the optional browser dependency and Chromium runtime:
 
 Click **Browser assistant** to open a public HTTP/HTTPS website and retrieve its visible page text. The browser window is visible and uses a temporary, non-persistent context. It can optionally fill one visible text input or textarea using a CSS selector. Form submission requires a second confirmation that displays the website, selector, and exact value.
 
-The browser rejects localhost/private IP literals, embedded URL credentials, and non-HTTP(S) schemes for navigation and requests. DNS names that resolve to private addresses still need stronger protection. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
+The browser rejects localhost/private IP literals, embedded URL credentials, and non-HTTP(S) schemes. Before navigation and on every intercepted request/redirect, it resolves the hostname and rejects private, loopback, link-local, multicast, and reserved DNS answers. This is defense in depth, not full DNS pinning: a resolver/proxy design is still needed to eliminate the remaining time-of-check/time-of-use race. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
 
 ## Permission-based desktop typing
 
@@ -155,7 +155,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
-- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions.
+- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Screen capture, OCR, mouse targeting, app launching, brightness control, and download-only workflows are planned Phase 18 desktop-agent work and are not yet implemented.
 
 ## Current implementation status
 
