@@ -25,7 +25,7 @@
 - [x] Define typed command and response contracts
 - [x] Add provider-independent service interfaces
 - [x] Connect the desktop UI to a local application service
-- [ ] Add error handling and structured logging
+- [x] Add error handling and structured logging
 
 ## Later phases
 See the full module sequence in the root README. Each phase must have tests and documentation before integration.
