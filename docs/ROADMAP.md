@@ -210,7 +210,7 @@
 - [x] Add visible application search, exact shortcut selection, and Cancel-default launch confirmation
 - [x] Add Windows WMI brightness capability detection and supported-level reporting
 - [x] Add exact-level selection and Cancel-default one-use brightness approval
-- [ ] Add visible Google/web search and download workflows; keep downloads disabled until the user confirms the exact file and destination
+- [x] Add exact-URL and exact-destination approved HTTPS downloads, with public-DNS/redirect checks, 100 MB cap, cancellation, and no overwrite
 - [ ] Add prompt-injection defenses for page content and screenshot OCR; never treat page instructions as user commands
 - [ ] Add end-to-end Windows tests for screen reading, click targeting, app launch, brightness, and download flows
 - [ ] Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection
