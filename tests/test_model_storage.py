@@ -118,3 +118,37 @@ def test_tts_model_path_rejects_missing_config(monkeypatch, tmp_path):
     model.write_bytes(b"model")
     with pytest.raises(ValueError, match="configuration"):
         save_tts_model_path(model)
+
+
+def test_whisper_model_path_is_saved_and_loaded(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import (
+        save_whisper_model_path,
+        selected_whisper_model_path,
+    )
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "faster-whisper-small"
+    model.mkdir()
+    (model / "model.bin").write_bytes(b"model")
+    (model / "config.json").write_text("{}", encoding="utf-8")
+
+    assert save_whisper_model_path(model) == model.resolve()
+    assert selected_whisper_model_path() == model.resolve()
+
+
+def test_whisper_model_path_rejects_invalid_folder(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import save_whisper_model_path
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "not-whisper"
+    model.mkdir()
+    with pytest.raises(ValueError, match="model.bin"):
+        save_whisper_model_path(model)
