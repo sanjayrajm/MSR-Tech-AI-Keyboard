@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.assistant.intent_router import route_local_command
-from msr_ai_keyboard.assistant.action_proposals import ActionProposalError, parse_action_proposal
+from msr_ai_keyboard.assistant.action_proposals import (\n    ActionProposalError, ParsedBrowserProposal, parse_action_proposal,\n)
 from msr_ai_keyboard.browser.controller import (
     BrowserAutomationController,
     BrowserSubmissionApproval,
@@ -801,7 +801,44 @@ class MainWindow(QMainWindow):
             self._append_assistant_message(reply)
             return
 
-        self._append_assistant_message(proposal.visible_text or "The assistant proposed a desktop action.")
+        self._append_assistant_message(
+            proposal.visible_text or "The assistant proposed an action for your review."
+        )
+
+        if isinstance(proposal, ParsedBrowserProposal):
+            if self._browser_thread is not None and self._browser_thread.isRunning():
+                self.status_label.setText("A browser workflow is already running; proposal not queued.")
+                return
+            workflow = proposal.workflow
+            confirmation = QMessageBox(self)
+            confirmation.setIcon(QMessageBox.Icon.Warning)
+            confirmation.setWindowTitle("Review AI-proposed browser action")
+            confirmation.setText(
+                "The local AI proposed opening a public website in a visible temporary browser. "
+                "No navigation or form change occurs unless you approve."
+            )
+            details = f"Website: {workflow.url}"
+            if workflow.selector is not None:
+                details += f"\\nCSS selector: {workflow.selector}\\nExact text to fill: {workflow.value}"
+            confirmation.setInformativeText(details)
+            confirmation.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+            )
+            confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+            if confirmation.exec() != QMessageBox.StandardButton.Yes:
+                self.status_label.setText("AI-proposed browser action declined.")
+                return
+
+            self.browser_button.setEnabled(False)
+            self.status_label.setText("Opening the approved website in a visible browser…")
+            self._browser_thread = BrowserAutomationThread(workflow, parent=self)
+            self._browser_thread.workflow_finished.connect(self._on_browser_finished)
+            self._browser_thread.workflow_failed.connect(self._on_browser_failed)
+            self._browser_thread.finished.connect(self._on_browser_thread_finished)
+            self._browser_thread.finished.connect(self._browser_thread.deleteLater)
+            self._browser_thread.start()
+            return
+
         if self._automation_thread is not None and self._automation_thread.isRunning():
             self.status_label.setText("An automation action is already running; proposal not queued.")
             return
