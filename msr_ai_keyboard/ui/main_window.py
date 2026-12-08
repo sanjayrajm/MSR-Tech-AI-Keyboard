@@ -264,7 +264,7 @@ class MainWindow(QMainWindow):
                     return
                 try:
                     self.whisper_model_path = save_whisper_model_path(folder)
-                except (OSError, ValueError) as exc:
+                except (OSError, ValueError, RuntimeError) as exc:
                     self.status_label.setText(str(exc))
                     return
             language, accepted = QInputDialog.getItem(
