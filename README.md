@@ -194,6 +194,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - User-triggered local screen reading with OCR text and target coordinates, plus explicitly approved OCR-guided mouse movement, single-click, and drag.
 - Local visual-grounding foundation: deterministic per-capture OCR target IDs, bounded coordinate validation, and an explicit untrusted-screen-text boundary. This is OCR grounding, not a vision-language model; see [Phase 19](docs/PHASE_19.md).
+- Offline vision-model preflight CLI checks a local vision GGUF, its separate projector GGUF, and installed multimodal handler availability without loading model weights; passing is not proof of model compatibility or performance.
 - Local Windows Start Menu app discovery and a visible search/selection/approval flow for launching exact .lnk shortcuts.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows, plus a separate exact-destination approved HTTPS downloader.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
