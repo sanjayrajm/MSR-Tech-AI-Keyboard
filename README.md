@@ -17,7 +17,7 @@ The inference engine, speech recognizer, and speech synthesizer run inside the a
 
 ## Windows installer and release build
 
-The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a continuous Windows frozen-app build/smoke-test job and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
+The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a continuous Windows frozen-app build/smoke-test job and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, Whisper, and Piper model files are not included; users select or download those separately.
 
 ## Windows setup
 
@@ -70,7 +70,7 @@ hf download Systran/faster-whisper-small --local-dir "C:\Models\faster-whisper-s
 python scripts/transcribe_local_wav.py --audio "C:\Audio\tamil-sample.wav" --model-dir "C:\Models\faster-whisper-small" --language ta --output "C:\Audio\transcript-ta.txt"
 ```
 
-The model download requires internet once. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. The microphone button now lets you choose Whisper for Tamil/multilingual recording or Vosk for lightweight live transcription. Whisper transcribes after you stop recording. See [Phase 13](docs/PHASE_13.md) and [Phase 14 live integration](docs/PHASE_14.md).
+The model download requires internet once. Keep `model.bin`, `config.json`, and `tokenizer.json` in the selected model folder. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. The microphone button now lets you choose Whisper for Tamil/multilingual recording or Vosk for lightweight live transcription. Whisper transcribes after you stop recording. See [Phase 13](docs/PHASE_13.md) and [Phase 14 live integration](docs/PHASE_14.md).
 
 ## Permission-based browser assistant
 
