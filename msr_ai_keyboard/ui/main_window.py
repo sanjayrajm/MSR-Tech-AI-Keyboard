@@ -82,7 +82,7 @@ class MainWindow(QMainWindow):
         self.history.setToolTip("Conversation history is a visual placeholder in Phase 2.")
         side.addWidget(self.history, 1)
         side.addStretch(0)
-        side.addWidget(QLabel("PHASE 3  •  LOCAL SERVICES"))
+        side.addWidget(QLabel("PHASE 4  •  GEMINI AI"))
         privacy = QLabel("Your microphone is off until you choose to enable it.")
         privacy.setObjectName("muted")
         privacy.setWordWrap(True)
@@ -131,7 +131,7 @@ class MainWindow(QMainWindow):
         composer_layout.addWidget(self.input, 1)
         self.mic_button = QPushButton("🎙")
         self.mic_button.setEnabled(False)
-        self.mic_button.setToolTip("Microphone integration arrives in Phase 4.")
+        self.mic_button.setToolTip("Microphone integration arrives in Phase 5.")
         self.mic_button.setFixedWidth(44)
         composer_layout.addWidget(self.mic_button)
         self.send_button = QPushButton("Send  ➤")
@@ -150,7 +150,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
 
     def _show_welcome(self) -> None:
-        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Voice input and AI responses will be connected in later phases.")
+        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Configure a Gemini API key to enable AI replies. Voice input will arrive in a later phase.")
 
     def _add_message(self, role: str, text: str) -> None:
         card = QFrame()
