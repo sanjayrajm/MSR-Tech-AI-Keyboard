@@ -13,7 +13,7 @@
 - No unattended or hidden keystrokes.
 - Text is limited to 500 ASCII characters per action.
 - Unicode/Tamil typing is not supported in this first keyboard backend. A future Windows Unicode input method must be designed and tested separately.
-- The UI displays the exact text in the confirmation dialog and provides a three-second handoff after approval so the user can focus the intended target application. Do not use this feature in password fields or other sensitive input areas.
+- The UI displays the exact text in the confirmation dialog and provides a three-second handoff after approval so the user can focus the intended target application. PyAutoGUI's fail-safe remains enabled: moving the mouse to the upper-left corner can abort an in-progress action. Do not use this feature in password fields or other sensitive input areas.
 
 ## Install
     python -m pip install -e ".[automation]"
