@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 BUILD = ROOT / "build"
 APP_NAME = "MSR Tech AI Keyboard"
-OPTIONAL_MODULES = ("llama_cpp", "vosk", "sounddevice", "piper", "pyautogui", "playwright")
+OPTIONAL_MODULES = ("llama_cpp", "vosk", "faster_whisper", "ctranslate2", "sounddevice", "piper", "pyautogui", "playwright")
 
 def main() -> int:
     if importlib.util.find_spec("PyInstaller") is None:
@@ -50,7 +50,7 @@ def main() -> int:
         print("Bundled Playwright browsers:", browser_target)
 
     print("Build complete:", executable)
-    print("GGUF, Vosk, and Piper model assets are intentionally not bundled.")
+    print("GGUF, Vosk, Whisper, and Piper model assets are intentionally not bundled.")
     return 0
 
 if __name__ == "__main__":
