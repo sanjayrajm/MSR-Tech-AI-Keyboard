@@ -44,3 +44,12 @@ The DNS guard, local screen OCR implementation, and their unit tests are committ
 ## Remaining
 
 Mouse movement/click approval, safe application launching, Windows brightness control, and download-only workflows are not implemented yet. OCR accuracy depends on display scaling, font size, contrast, and installed Tesseract language data. A real Windows desktop test is still required.
+
+## Approved mouse interaction increment
+
+- Added one-use mouse-move and single-click approvals to the desktop controller.
+- The UI only offers targets from the current local OCR result, then displays the recognized text and exact coordinates.
+- Every mouse action requires a separate confirmation and a cancellable three-second countdown.
+- The controller rejects out-of-bounds coordinates, unsupported mouse buttons, malformed or extra payload fields, reused approvals, and screen-size changes since capture.
+- Scroll, drag, double-click, and model-generated arbitrary coordinates remain unsupported.
+- Unit tests use a fake mouse backend. Real Windows GUI and physical desktop testing is still required.
