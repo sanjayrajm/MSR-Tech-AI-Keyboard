@@ -59,3 +59,34 @@ def validate_gguf(path: str | Path) -> Path:
     if model.stat().st_size < 1024 * 1024:
         raise ValueError("The selected model file is unexpectedly small.")
     return model
+
+
+def selected_speech_model_path() -> Path | None:
+    """Read the last selected local Vosk model directory."""
+    settings_file = application_data_directory() / "speech_settings.json"
+    if not settings_file.is_file():
+        return None
+    try:
+        data = json.loads(settings_file.read_text(encoding="utf-8"))
+        value = data.get("speech_model_path")
+        if not isinstance(value, str) or not value.strip():
+            return None
+        candidate = Path(value).expanduser()
+        return candidate if candidate.is_dir() else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def save_speech_model_path(path: str | Path) -> Path:
+    """Persist a selected offline speech model folder."""
+    model = Path(path).expanduser().resolve()
+    if not model.is_dir():
+        raise FileNotFoundError(f"Speech model directory not found: {model}")
+    if not (model / "am").is_dir() or not (model / "conf").is_dir():
+        raise ValueError("Select the extracted Vosk model folder containing 'am' and 'conf'.")
+    settings_file = application_data_directory() / "speech_settings.json"
+    settings_file.write_text(
+        json.dumps({"speech_model_path": str(model)}, indent=2),
+        encoding="utf-8",
+    )
+    return model
