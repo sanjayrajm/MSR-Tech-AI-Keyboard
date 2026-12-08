@@ -13,7 +13,7 @@
 - [x] Add chat workspace, conversation sidebar, and welcome state
 - [x] Add message composer with Enter-to-send and Send button
 - [x] Render user messages locally without pretending an AI service is connected
-- [x] Add disabled microphone placeholder with Phase 4 explanation
+- [x] Add disabled microphone placeholder with Phase 5 explanation
 - [x] Add UI-independent message model and unit tests
 - [x] Add desktop UI smoke tests
 - [x] Add Windows GitHub Actions CI for Python 3.11 and 3.12
