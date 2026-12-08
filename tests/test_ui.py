@@ -2,16 +2,15 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QLabel
 
 from msr_ai_keyboard.ui.main_window import MainWindow
 
 
-def test_main_window_opens_and_shows_local_model_setup() -> None:
-    app = QApplication.instance() or QApplication([])
+def test_main_window_opens_and_shows_local_model_setup(qt_app) -> None:
     window = MainWindow()
     window.show()
-    app.processEvents()
+    qt_app.processEvents()
 
     assert window.windowTitle() == "MSR Tech AI Keyboard"
     assert window.input is not None
@@ -22,10 +21,8 @@ def test_main_window_opens_and_shows_local_model_setup() -> None:
     window.close()
 
 
-def test_send_message_without_model_explains_local_setup() -> None:
-    app = QApplication.instance() or QApplication([])
+def test_send_message_without_model_explains_local_setup(qt_app) -> None:
     window = MainWindow()
-
     window.input.setText("Hello")
     window._send_message()
 
@@ -40,5 +37,4 @@ def test_send_message_without_model_explains_local_setup() -> None:
     window._new_chat()
     assert window.messages == []
     assert window.message_layout.count() == 2
-
     window.close()
