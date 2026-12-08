@@ -26,7 +26,10 @@ def test_discovery_ignores_symlink_escaping_start_menu(tmp_path):
     root.mkdir()
     outside = tmp_path / "outside.lnk"
     outside.write_text("outside")
-    (root / "Escape.lnk").symlink_to(outside)
+    try:
+        (root / "Escape.lnk").symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not permitted on this Windows runner.")
     assert discover_installed_apps([root]) == []
 
 
