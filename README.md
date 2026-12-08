@@ -13,7 +13,7 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Offline voice output: Piper neural text-to-speech with local ONNX voices and sounddevice playback
 - Future modules: permission-based keyboard/browser/Windows automation
 
-The inference engine and speech recognizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
+The inference engine, speech recognizer, and speech synthesizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
 
 ## Windows setup
 
