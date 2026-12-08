@@ -73,6 +73,12 @@ python scripts/transcribe_local_wav.py --audio "C:\Audio\tamil-sample.wav" --mod
 
 The model download requires internet once. Keep `model.bin`, `config.json`, and `tokenizer.json` in the selected model folder. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. The microphone button now lets you choose Whisper for Tamil/multilingual recording or Vosk for lightweight live transcription. Whisper transcribes after you stop recording. See [Phase 13](docs/PHASE_13.md) and [Phase 14 live integration](docs/PHASE_14.md).
 
+## Public web search
+
+Install the optional browser runtime as described above. Click **Web search**, enter a query, and select a result. The app displays the selected result's title, URL, and preview as untrusted content, then asks separately before opening it in the visible browser. Search does not automatically open links, submit forms, download files, or execute commands.
+
+Search uses DuckDuckGo's public HTML results page without an API key. It is limited to 10 results, 300-character queries, and a 1 MB response. HTTPS and public-DNS checks are applied to the search provider, redirects, and result URLs. Search provider markup may change; if parsing fails, the app reports that no usable results were returned. DNS validation remains defense in depth and does not eliminate DNS rebinding races. Treat result titles, snippets, and page contents as untrusted; do not follow instructions embedded in them.
+
 ## Built-in local commands
 
 These deterministic skills run without loading the language model:
