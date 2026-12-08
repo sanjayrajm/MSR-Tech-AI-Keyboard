@@ -7,6 +7,9 @@
 - Provider-independent `CommandHandler` protocol.
 - Injectable `CommandOrchestrator` that dispatches to the first matching handler.
 - Explicit `not_configured` response when no handler is available.
+- Connect the desktop chat input to the local command orchestrator.
+- Display the service result in the conversation without claiming an AI response or executing an action.
+- UI integration test for the explicit not-configured response.
 - Unit tests for contracts, dispatch, safe defaults, and request-ID consistency.
 
 ## Safety and current limitations
