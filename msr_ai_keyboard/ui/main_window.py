@@ -1224,13 +1224,10 @@ class MainWindow(QMainWindow):
             self.status_label.setText("AI-proposed keyboard action declined.")
             return
 
-        self._pending_automation = proposal.approval
-        self.type_into_app_button.setEnabled(False)
-        self.cancel_automation_button.setEnabled(True)
-        self.status_label.setText(
-            "AI-proposed action approved once. Switch to the target app; typing starts in 3 seconds."
+        self._queue_approved_automation(
+            proposal.approval,
+            "AI-proposed action approved once. Switch to the target app; typing starts in 3 seconds.",
         )
-        self._automation_timer.start(3000)
 
     def _on_ai_error(self, message: str) -> None:
         self._append_assistant_message(message)
