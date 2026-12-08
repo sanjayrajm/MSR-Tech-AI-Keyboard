@@ -45,13 +45,11 @@ jobs:
       - name: Build Windows application bundle
         run: python scripts/build_windows.py
       - name: Install Inno Setup
-        uses: crazy-max/ghaction-chocolatey@v3
-        with:
-          args: install innosetup --no-progress
+        run: choco install innosetup --no-progress -y
       - name: Build per-user installer
         shell: pwsh
         run: |
-          $iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc "/DAppVersion=$env:MSR_APP_VERSION" "installer\msr-tech-ai-keyboard.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
@@ -59,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           Compress-Archive -Path "dist\MSR Tech AI Keyboard\*" -DestinationPath "dist\MSR-Tech-AI-Keyboard-$env:MSR_APP_VERSION-win-x64-portable.zip"
-          Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 |
+          Get-ChildItem dist -Recurse -File | Where-Object { $_.Extension -in ".exe", ".zip" } | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $($_.Path | Split-Path -Leaf)" } |
             Set-Content "dist\SHA256SUMS.txt"
       - name: Upload release assets
