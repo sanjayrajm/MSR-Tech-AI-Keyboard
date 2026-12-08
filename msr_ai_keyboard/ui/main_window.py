@@ -89,7 +89,7 @@ class MainWindow(QMainWindow):
         privacy.setObjectName("muted")
         privacy.setWordWrap(True)
         side.addWidget(privacy)
-        root.addWidget(side)
+        root.addWidget(sidebar)
 
         main = QWidget()
         content = QVBoxLayout(main)
