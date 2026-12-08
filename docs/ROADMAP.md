@@ -50,8 +50,17 @@
 - [ ] Add configurable history/context limits for model prompts
 - [ ] Add optional local database encryption strategy
 
+## Phase 06 — Offline voice input
+- [x] Add optional Vosk and sounddevice dependencies
+- [x] Add local speech-model folder selection and persistence
+- [x] Capture microphone audio in a background thread
+- [x] Transcribe speech locally and insert text into the composer
+- [x] Require the user to review and press Send; never auto-submit voice transcripts
+- [x] Add model validation and transcript parsing tests
+- [ ] Test real microphone capture on Windows
+- [ ] Evaluate additional multilingual/Tamil speech models
+
 ## Later phases
-- Phase 06: Voice input and speech-to-text
 - Phase 07: Local text-to-speech and voice output
 - Phase 08: Permission-based keyboard and desktop automation
 - Phase 09: Permission-based browser automation
