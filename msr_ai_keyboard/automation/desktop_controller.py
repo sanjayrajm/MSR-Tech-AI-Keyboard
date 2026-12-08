@@ -10,9 +10,7 @@ ALLOWED_KEYS = frozenset({
     "pageup", "pagedown", "space",
 })
 ALLOWED_MODIFIERS = frozenset({"ctrl", "alt", "shift", "win"})
-ALLOWED_SHORTCUT_KEYS = (ALLOWED_KEYS - {"delete", "backspace"}) | frozenset({
-    "a", "c", "v", "x", "z", "y", "s", "f", "n", "w", "t",
-})
+ALLOWED_SHORTCUTS = frozenset({("ctrl", "s"), ("ctrl", "f"), ("ctrl", "l"), ("ctrl", "t"), ("ctrl", "tab"), ("ctrl", "shift", "tab"), ("alt", "tab")})
 
 
 class AutomationDenied(PermissionError):
@@ -82,13 +80,15 @@ class DesktopAutomationController:
     @staticmethod
     def approve_hotkey(*keys: str) -> AutomationApproval:
         normalized = tuple(key.strip().lower() for key in keys)
-        if len(normalized) < 2 or len(normalized) > 3:
-            raise ValueError("A shortcut must contain two or three keys.")
-        if normalized[0] not in ALLOWED_MODIFIERS:
-            raise ValueError("A shortcut must begin with Ctrl, Alt, Shift, or Win.")
-        if any(key not in ALLOWED_SHORTCUT_KEYS for key in normalized[1:]):
-            raise ValueError("That shortcut contains a key that is not permitted.")
+        if normalized not in ALLOWED_SHORTCUTS:
+            raise ValueError("That shortcut is not in the approved shortcut list.")
         return AutomationApproval(action="hotkey", payload="+".join(normalized))
+
+    @staticmethod
+    def approve_scroll(amount: int) -> AutomationApproval:
+        if type(amount) is not int or amount == 0 or not -10 <= amount <= 10:
+            raise ValueError("Scroll amount must be an integer from -10 to -1 or 1 to 10.")
+        return AutomationApproval(action="scroll", payload=str(amount))
 
 
     @staticmethod
@@ -144,6 +144,12 @@ class DesktopAutomationController:
             validated = self.approve_key(approval.payload)
         elif approval.action == "hotkey":
             validated = self.approve_hotkey(*approval.payload.split("+"))
+        elif approval.action == "scroll":
+            try:
+                amount = int(approval.payload)
+            except (TypeError, ValueError) as exc:
+                raise AutomationDenied("The scroll approval payload is invalid.") from exc
+            validated = self.approve_scroll(amount)
         elif approval.action in {"mouse_move", "mouse_click"}:
             data = self._validate_mouse_approval(approval)
             if approval.action == "mouse_move":
@@ -173,5 +179,7 @@ class DesktopAutomationController:
             keyboard.write(approval.payload, interval=0.01)
         elif approval.action == "press_key":
             keyboard.press(approval.payload)
+        elif approval.action == "scroll":
+            keyboard.scroll(int(approval.payload))
         else:
             keyboard.hotkey(*approval.payload.split("+"))
