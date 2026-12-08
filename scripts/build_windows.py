@@ -1,6 +1,7 @@
 """Build a Windows onedir bundle with PyInstaller."""
 from __future__ import annotations
 import importlib.util
+import os
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,21 @@ def main() -> int:
     executable = DIST / APP_NAME / (APP_NAME + ".exe")
     if not executable.is_file():
         raise SystemExit("PyInstaller did not create " + str(executable))
+
+    if importlib.util.find_spec("playwright") is not None:
+        browser_source = Path(
+            os.getenv("PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / "AppData" / "Local" / "ms-playwright"))
+        )
+        if not browser_source.is_dir() or not any(browser_source.iterdir()):
+            raise SystemExit(
+                "Playwright is installed but Chromium is missing. Run "
+                "'python -m playwright install chromium' before packaging."
+            )
+        browser_target = DIST / APP_NAME / "_internal" / "ms-playwright"
+        browser_target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(browser_source, browser_target, dirs_exist_ok=True)
+        print("Bundled Playwright browsers:", browser_target)
+
     print("Build complete:", executable)
     print("GGUF, Vosk, and Piper model assets are intentionally not bundled.")
     return 0
