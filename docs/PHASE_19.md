@@ -37,3 +37,22 @@ Manual Windows validation is still required for screenshot scaling, multiple mon
 2. Add an explicit model capability check and memory-aware opt-in model selection.
 3. Add visual descriptions as untrusted suggestions only; keep deterministic target IDs and user approval as the only path to interaction.
 4. Add Windows GUI tests for multiple monitors, DPI scaling, screenshot changes, and cancellation.
+
+
+## Phase 19.2 implemented — Vision asset preflight
+
+- Add an offline diagnostic for a user-supplied vision-language GGUF and its separate `mmproj` GGUF.
+- Verify each file exists, is at least 1 MiB, and starts with the GGUF magic header.
+- Detect whether the installed `llama-cpp-python` package exposes `Llama` and at least one known multimodal chat handler.
+- Report runtime version and detected handler names when available.
+- Never load weights, download models, capture screenshots, or initialize GPU inference during this check.
+- The result is only a preflight for manual validation. It does not prove that the projector matches the model, that the architecture is supported, that GPU offload works, or that the pair fits available RAM/VRAM.
+
+Run after you have obtained both files from a trusted source:
+
+```powershell
+python scripts/check_local_vision.py --model "C:\Models\vision-model.gguf" --mmproj "C:\Models\mmproj-model.gguf" --json-out vision-preflight.json
+```
+
+Exit code 0 means the files and at least one multimodal API handler passed this basic preflight; exit code 2 means one or more checks need attention. Do not interpret exit code 0 as proof of working inference.
+
