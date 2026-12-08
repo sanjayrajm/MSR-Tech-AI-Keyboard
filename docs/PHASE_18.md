@@ -6,6 +6,11 @@ Phase 18 expands the assistant from approved text entry and public-site reading 
 
 ## Implemented in this phase
 
+- Added local discovery of .lnk shortcuts under the per-user and all-users Windows Start Menu Programs folders.
+- Added case-insensitive application-name search with exact matches ranked first.
+- Added one-use launch approvals bound to one exact discovered shortcut; the shortcut is revalidated immediately before opening.
+- Launching uses the Windows shell to open the approved .lnk only. No arbitrary executable path or command string is accepted.
+
 - Browser destinations are resolved before the initial navigation.
 - Every intercepted browser request is checked again, including redirects and subresources.
 - Any non-global DNS answer causes the request to be rejected. This includes private, loopback, link-local, multicast, and reserved IPv4/IPv6 ranges.
@@ -28,7 +33,7 @@ Repeated DNS validation reduces exposure but does not completely eliminate DNS r
 
 ## Validation status
 
-The DNS guard, local screen OCR implementation, and their unit tests are committed. Mouse movement/clicking, application launching, brightness control, and download workflows remain planned. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
+The DNS guard, local screen OCR, approved mouse interaction, and Start Menu app discovery/launch service are committed. The app-launch search/approval UI, brightness control, and download workflows remain planned. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
 
 
 ## Screen reading increment
@@ -40,6 +45,8 @@ The DNS guard, local screen OCR implementation, and their unit tests are committ
 - Added a background Qt worker and a Read screen button. The user initiates every capture and may optionally search for a visible label such as Download.
 - OCR text is treated as untrusted data. Screenshots are not saved to chat history.
 - Install optional Python dependencies with python -m pip install -e ".[screen]", then install the Windows Tesseract OCR application separately. Set TESSERACT_CMD if it is not on PATH. Install the relevant language data for Tamil OCR.
+
+The launcher service unit tests use temporary directories and a fake opener; they do not launch real Windows applications. Start Menu discovery and the GUI approval flow still require Windows acceptance testing.
 
 ## Remaining
 
