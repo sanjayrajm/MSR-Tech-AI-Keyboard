@@ -20,6 +20,7 @@ def main() -> int:
     parser.add_argument("--threads", type=int, default=0, help="0 lets llama.cpp choose.")
     parser.add_argument("--gpu-layers", type=int, default=0, help="Default 0 is CPU-only.")
     parser.add_argument("--max-tokens", type=int, default=128)
+    parser.add_argument("--prompt", default="Explain what an algorithm is in two short sentences.")
     parser.add_argument("--json-out", help="Optional path to save benchmark results.")
     args = parser.parse_args()
     try:
@@ -29,6 +30,7 @@ def main() -> int:
             threads=args.threads,
             gpu_layers=args.gpu_layers,
             max_tokens=args.max_tokens,
+            prompt=args.prompt,
         )
     except (BenchmarkError, OSError) as exc:
         parser.exit(1, f"Benchmark failed: {exc}\n")
