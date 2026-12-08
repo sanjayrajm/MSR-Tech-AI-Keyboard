@@ -65,7 +65,7 @@ Install the optional browser dependency and Chromium runtime:
 
 Click **Browser assistant** to open a public HTTP/HTTPS website and retrieve its visible page text. The browser window is visible and uses a temporary, non-persistent context. It can optionally fill one visible text input or textarea using a CSS selector. Form submission requires a second confirmation that displays the website, selector, and exact value.
 
-The browser rejects localhost/private IP addresses, embedded URL credentials, and non-HTTP(S) schemes. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
+The browser rejects localhost/private IP literals, embedded URL credentials, and non-HTTP(S) schemes for navigation and requests. DNS names that resolve to private addresses still need stronger protection. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
 
 ## Permission-based desktop typing
 
