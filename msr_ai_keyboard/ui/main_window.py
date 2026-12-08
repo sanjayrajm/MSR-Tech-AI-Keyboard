@@ -531,6 +531,7 @@ class MainWindow(QMainWindow):
         if not accepted:
             return
         self._screen_query = query.strip()
+        self._screen_action = ""
         self.screen_read_button.setEnabled(False)
         self.status_label.setText("Capturing the screen and running local OCR…")
         self._screen_thread = ScreenReadThread(parent=self)
@@ -612,6 +613,7 @@ class MainWindow(QMainWindow):
                 return
             self._pending_automation = approval
             self.type_into_app_button.setEnabled(False)
+            self.screen_read_button.setEnabled(False)
             self.locate_move_button.setEnabled(False)
             self.locate_click_button.setEnabled(False)
             self.cancel_automation_button.setEnabled(True)
@@ -652,9 +654,10 @@ class MainWindow(QMainWindow):
 
     def _on_screen_read_finished(self) -> None:
         self._screen_thread = None
-        self.screen_read_button.setEnabled(True)
-        self.locate_move_button.setEnabled(True)
-        self.locate_click_button.setEnabled(True)
+        if self._pending_automation is None:
+            self.screen_read_button.setEnabled(True)
+            self.locate_move_button.setEnabled(True)
+            self.locate_click_button.setEnabled(True)
 
     def _request_keyboard_typing(self) -> None:
         if self._automation_thread is not None and self._automation_thread.isRunning():
@@ -703,6 +706,7 @@ class MainWindow(QMainWindow):
         self._automation_timer.stop()
         self._pending_automation = None
         self.type_into_app_button.setEnabled(True)
+        self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
@@ -714,6 +718,7 @@ class MainWindow(QMainWindow):
         self.cancel_automation_button.setEnabled(False)
         if approval is None:
             self.type_into_app_button.setEnabled(True)
+            self.screen_read_button.setEnabled(True)
             self.locate_move_button.setEnabled(True)
             self.locate_click_button.setEnabled(True)
             return
@@ -735,6 +740,7 @@ class MainWindow(QMainWindow):
     def _on_automation_thread_finished(self) -> None:
         self._automation_thread = None
         self.type_into_app_button.setEnabled(True)
+        self.screen_read_button.setEnabled(True)
         self.locate_move_button.setEnabled(True)
         self.locate_click_button.setEnabled(True)
         self.cancel_automation_button.setEnabled(False)
