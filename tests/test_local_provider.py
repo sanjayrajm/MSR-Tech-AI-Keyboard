@@ -26,7 +26,9 @@ def test_local_provider_uses_embedded_engine_and_maps_chat_roles(monkeypatch, tm
 
     assert reply == "Local answer"
     assert captured["model_path"] == model.resolve()
-    assert [item["role"] for item in captured["messages"]] == ["user", "assistant", "user"]
+    assert [item["role"] for item in captured["messages"]] == ["system", "user", "assistant", "user"]
+    assert "msr-action" in captured["messages"][0]["content"]
+    assert "Do not propose shell commands" in captured["messages"][0]["content"]
     assert captured["messages"][-1]["content"] == "Explain this"
 
 
