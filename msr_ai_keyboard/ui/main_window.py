@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from msr_ai_keyboard.core.models import ChatMessage
+from msr_ai_keyboard.assistant.intent_router import route_local_command
 from msr_ai_keyboard.browser.controller import (
     BrowserAutomationController,
     BrowserSubmissionApproval,
@@ -754,6 +755,11 @@ class MainWindow(QMainWindow):
         self._add_message("user", message.content)
         self.input.clear()
         self._refresh_history()
+
+        local_response = route_local_command(message.content)
+        if local_response is not None:
+            self._append_assistant_message(local_response)
+            return
 
         if self.ai_provider is None:
             self._append_assistant_message(
