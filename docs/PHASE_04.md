@@ -1,63 +1,47 @@
-# Phase 04 — AI provider integration
+# Phase 04 — Standalone local AI runtime
 
-## Delivered in this milestone
+## Architecture decision
 
-- Provider-independent `AIProvider` protocol.
-- Google Gemini adapter using the official `google-genai` Python SDK.
-- Environment-based configuration with `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
-- Configurable model through `GEMINI_MODEL`; default is `gemini-3.8-flash`.
-- Gemini Interactions API integration using the current Gemini 3.8 Flash model by default.
-- Multi-turn conversation history retained in the app process and sent with `store=False`.
-- New conversation resets the provider's local history.
-- Qt background thread for network requests so the UI remains responsive.
-- Safe, user-facing network failure message and structured error event.
-- Application startup automatically selects Gemini when an API key is configured; otherwise it remains in local preview mode.
-- Mocked provider tests and background-thread tests; no live API key is required to run the test suite.
+The application uses an embedded llama.cpp runtime through the `llama-cpp-python`
+binding. Inference runs inside the MSR Tech AI Keyboard process. The application
+does not use Ollama, does not start an external model server, and does not call a
+cloud AI API.
 
-## Configure on Windows
+## Implemented foundation
 
-1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. In PowerShell, set the key for the current terminal session:
+- Provider-independent AI interface.
+- In-process GGUF inference adapter.
+- Local model directory and GGUF validation.
+- Public Hugging Face GGUF download utility.
+- Environment-based local model selection and runtime tuning.
+- No API key is required or read by the application.
+- Tests for local model path validation.
 
-   ```powershell
-   $env:GEMINI_API_KEY = "YOUR_API_KEY"
-   $env:GEMINI_MODEL = "gemini-3.8-flash"
-   ```
-
-3. Install the project and dependencies:
-
-   ```powershell
-   python -m pip install -e ".[dev]"
-   ```
-
-4. Launch the application:
-
-   ```powershell
-   python -m msr_ai_keyboard
-   ```
-
-The key is read from the process environment. Do not paste it into source files,
-screenshots, Git commits, or chat messages. The repository's `.env.example`
-contains variable names only; the application does not automatically load a
-local `.env` file.
-
-## Current limitations
-
-- The provider currently uses non-streaming responses; token-by-token streaming is a later enhancement.
-- Conversation history is kept in local application memory for the current process; the Gemini request uses `store=False`.
-- Chat history is in memory and is not persisted after closing the app.
-- API calls require internet access and a valid Gemini API key.
-- Model availability, quotas, and pricing depend on the Google AI Studio project.
-- Voice input/output and computer-control actions are not enabled by this phase.
-- No AI response is generated when the provider is not configured.
-
-## Verification
-
-Run the tests without a live API key:
+## Windows setup
 
 ```powershell
-python -m pytest -v
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev,local-ai]"
+python scripts/download_model.py --repo-id Qwen/Qwen2.5-3B-Instruct-GGUF --filename qwen2.5-3b-instruct-q4_k_m.gguf
+$env:MSR_AI_MODEL_PATH = "FULL_PATH_TO_DOWNLOADED_GGUF"
+python -m msr_ai_keyboard
 ```
 
-The Gemini adapter is tested with a mocked SDK client. A live end-to-end API
-check still requires the user to configure their own key and run the app.
+Confirm the exact model filename in the selected public repository before downloading.
+Choose a quantized model that fits available system memory. Model weights are not
+stored in Git.
+
+## Not yet complete
+
+- First-run model manager and model picker UI.
+- Verified model catalog with licenses and hardware requirements.
+- GPU backend selection and hardware-specific builds.
+- Persistent local conversation history.
+- Voice, keyboard automation, browser automation, and Windows UI automation.
+- Windows installer and offline dependency packaging.
+- End-to-end testing on the target PC.
+
+This phase establishes the local runtime foundation; it is not yet a finished
+offline installer. The first real inference test must be performed with a model
+file on the target computer.
