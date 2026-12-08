@@ -123,6 +123,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
+- Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Tamil speech recognition, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
