@@ -161,6 +161,8 @@ class MainWindow(QMainWindow):
     def _choose_model(self) -> None:
         if self._model_load_thread is not None and self._model_load_thread.isRunning():
             return
+        if self._model_download_thread is not None and self._model_download_thread.isRunning():
+            return
         model_path, _ = QFileDialog.getOpenFileName(
             self,
             "Choose a local GGUF model",
