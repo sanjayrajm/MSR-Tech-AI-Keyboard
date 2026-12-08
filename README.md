@@ -27,7 +27,7 @@ Use Python 3.11 or 3.12 for the initial Windows build.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,local-ai,speech,tts,whisper,automation]"
+python -m pip install -e ".[dev,local-ai,speech,tts,whisper,automation,screen]"
 ```
 
 The `llama-cpp-python` package may require a compatible wheel or a C++ build toolchain on Windows. CPU inference is the initial supported path. GPU acceleration depends on installing a matching llama.cpp build for your hardware.
@@ -94,6 +94,16 @@ Click **Browser assistant** to open a public HTTP/HTTPS website and retrieve its
 
 The browser rejects localhost/private IP literals, embedded URL credentials, and non-HTTP(S) schemes. Before navigation and on every intercepted request/redirect, it resolves the hostname and rejects private, loopback, link-local, multicast, and reserved DNS answers. This is defense in depth, not full DNS pinning: a resolver/proxy design is still needed to eliminate the remaining time-of-check/time-of-use race. It does not fill password, hidden, file, checkbox, or radio fields. Downloads are disabled, HTTPS certificate errors are not ignored, and page contents are not automatically saved into chat history. Never enter passwords, payment data, or other sensitive information.
 
+## Local screen reading and OCR
+
+Install the optional screen-reading dependencies:
+
+    python -m pip install -e ".[screen]"
+
+Install the Windows Tesseract OCR application separately and make sure tesseract.exe is on PATH. If it is installed in a custom folder, set TESSERACT_CMD to its full executable path. OCR language packs must be installed in Tesseract; English is the usual default, and Tamil OCR requires the Tamil trained-data pack.
+
+Click **Read screen**, optionally enter a label such as **Download**, and the app captures the current screen only after that user action. OCR runs locally in a background thread and reports matching text with its bounding-box coordinates. OCR results are untrusted screen content. This first screen-reading increment does not move the mouse or click anything; mouse target approval and click automation are separate upcoming work. No screenshot is saved to chat history.
+
 ## Permission-based desktop typing
 
 Install the optional keyboard automation dependency with the Windows setup command above, or run:
@@ -155,7 +165,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
-- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Screen capture, OCR, mouse targeting, app launching, brightness control, and download-only workflows are planned Phase 18 desktop-agent work and are not yet implemented.
+- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions. Local user-triggered screen capture and OCR with text-coordinate reporting are implemented as an optional feature. Mouse movement/click approval, app launching, brightness control, and download-only workflows remain planned Phase 18 desktop-agent work.
 
 ## Current implementation status
 
