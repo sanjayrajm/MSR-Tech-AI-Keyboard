@@ -153,3 +153,14 @@
 - [ ] Validate microphone capture and Whisper transcription on target Windows hardware
 - [ ] Benchmark model load time, transcription latency, and memory usage
 - [ ] Test Tamil/Tanglish code-switching and noisy-room audio samples
+
+
+## Phase 15 — Local assistant skills and safe intent routing
+- [x] Add deterministic local command routing before LLM inference
+- [x] Add help, local date/time, and basic arithmetic skills
+- [x] Implement calculator with an allowlisted AST grammar; no eval or shell execution
+- [x] Route unknown messages to the selected local model as before
+- [x] Add unit tests for arithmetic, unsafe input rejection, and intent fallback
+- [ ] Add explicit user-approved handoff from model suggestions to existing keyboard/browser tools
+- [ ] Add conversation-aware memory retrieval with user-visible controls
+- [ ] Evaluate Tamil/Tanglish intent phrasing using real user examples
