@@ -11,12 +11,17 @@ from PySide6.QtWidgets import (
 
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.models.chat_store import LocalChatStore
-from msr_ai_keyboard.models.storage import save_selected_model
+from msr_ai_keyboard.models.storage import (
+    save_selected_model,
+    save_speech_model_path,
+    selected_speech_model_path,
+)
 from msr_ai_keyboard.models.catalog import STARTER_MODEL
 from msr_ai_keyboard.providers.base import AIProvider
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
 from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
+from msr_ai_keyboard.ui.speech_recognition_thread import SpeechRecognitionThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -54,6 +59,8 @@ class MainWindow(QMainWindow):
         self._ai_thread: AIReplyThread | None = None
         self._model_load_thread: ModelLoadThread | None = None
         self._model_download_thread: ModelDownloadThread | None = None
+        self._speech_thread: SpeechRecognitionThread | None = None
+        self.speech_model_path = selected_speech_model_path()
         self.messages: list[ChatMessage] = []
         conversations = self.chat_store.list_conversations()
         self.conversation_id = (
@@ -158,27 +165,86 @@ class MainWindow(QMainWindow):
         self.input.returnPressed.connect(self._send_message)
         composer_layout.addWidget(self.input, 1)
         self.mic_button = QPushButton("🎙")
-        self.mic_button.setEnabled(False)
-        self.mic_button.setToolTip("Microphone integration is planned for a later phase.")
-        self.mic_button.setFixedWidth(44)
+        self.mic_button.setEnabled(True)
+        self.mic_button.setToolTip(
+            "Click to choose an offline Vosk model folder, then start microphone transcription."
+        )
+        self.mic_button.setFixedWidth(48)
+        self.mic_button.clicked.connect(self._toggle_voice_input)
         composer_layout.addWidget(self.mic_button)
         self.send_button = QPushButton("Send  ➤")
         self.send_button.setObjectName("primary")
         self.send_button.clicked.connect(self._send_message)
         composer_layout.addWidget(self.send_button)
         content.addWidget(composer)
-        footer = QLabel(
-            "Local inference • No cloud API keys • Local conversation history • "
-            "Voice and computer control are separate modules"
+        self.status_label = QLabel(
+            "Ready • Local AI • Local chat history • Offline voice input"
         )
-        footer.setObjectName("muted")
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setStyleSheet("font-size: 11px;")
-        content.addWidget(footer)
+        self.status_label.setObjectName("muted")
+        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.status_label.setStyleSheet("font-size: 11px;")
+        content.addWidget(self.status_label)
         root.addWidget(main, 1)
         self.setCentralWidget(central)
         QShortcut(QKeySequence("Ctrl+N"), self, activated=self._new_chat)
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
+
+    def _toggle_voice_input(self) -> None:
+        if self._speech_thread is not None and self._speech_thread.isRunning():
+            self.status_label.setText("Stopping microphone…")
+            self.mic_button.setText("…")
+            self.mic_button.setEnabled(False)
+            self._speech_thread.stop()
+            return
+
+        if self.speech_model_path is None:
+            folder = QFileDialog.getExistingDirectory(
+                self,
+                "Select extracted offline Vosk model folder",
+                "",
+            )
+            if not folder:
+                self.status_label.setText(
+                    "Choose an extracted Vosk model folder to enable offline voice input."
+                )
+                return
+            try:
+                self.speech_model_path = save_speech_model_path(folder)
+            except (OSError, ValueError) as exc:
+                self.status_label.setText(str(exc))
+                return
+
+        self._speech_thread = SpeechRecognitionThread(self.speech_model_path, self)
+        self._speech_thread.transcript_ready.connect(self._on_speech_transcript)
+        self._speech_thread.recognition_error.connect(self._on_speech_error)
+        self._speech_thread.finished.connect(self._on_speech_finished)
+        self._speech_thread.finished.connect(self._speech_thread.deleteLater)
+        self.mic_button.setText("■")
+        self.mic_button.setToolTip("Stop microphone recording")
+        self.status_label.setText("Listening… Speak clearly; click Stop when finished.")
+        self._speech_thread.start()
+
+    def _on_speech_transcript(self, transcript: str) -> None:
+        current = self.input.text().strip()
+        self.input.setText(f"{current} {transcript}".strip())
+        self.status_label.setText("Transcribed locally. Review the text, then press Send.")
+
+    def _on_speech_error(self, message: str) -> None:
+        self.status_label.setText(message)
+
+    def _on_speech_finished(self) -> None:
+        self._speech_thread = None
+        self.mic_button.setText("🎙")
+        self.mic_button.setEnabled(True)
+        self.mic_button.setToolTip("Click to start or stop offline microphone transcription.")
+        if self.status_label.text().startswith(("Listening", "Stopping", "Transcribed")):
+            self.status_label.setText("Voice session ended. Your transcript remains in the composer.")
+
+    def closeEvent(self, event) -> None:
+        if self._speech_thread is not None and self._speech_thread.isRunning():
+            self._speech_thread.stop()
+            self._speech_thread.wait(1500)
+        super().closeEvent(event)
 
     def _refresh_history(self) -> None:
         self.history.clear()
