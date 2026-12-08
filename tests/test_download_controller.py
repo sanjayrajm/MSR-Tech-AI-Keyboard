@@ -28,14 +28,14 @@ def test_download_request_rejects_existing_destination(tmp_path):
     target = tmp_path / "existing.bin"
     target.write_bytes(b"keep")
     with pytest.raises(FileExistsError, match="overwrite is disabled"):
-        validate_download_request("https://example.com/file.bin", target)
+        validate_download_request("https://example.com/file.bin", target, public_resolver)
 
 
 def test_download_request_rejects_private_dns(tmp_path):
     def resolver(host, port, type):
         return [dns_answer("192.168.1.10")]
     with pytest.raises(ValueError, match="private"):
-        validate_download_request("https://example.com/file.bin", tmp_path / "file.bin", public_resolver)
+        validate_download_request("https://example.com/file.bin", tmp_path / "file.bin", resolver)
 
 
 def test_download_rejects_size_limit_before_writing(tmp_path, monkeypatch):
@@ -146,3 +146,29 @@ def test_redirect_handler_rejects_private_redirect():
         handler.redirect_request(
             request, None, 302, "Found", {}, "https://internal.example/file"
         )
+
+
+def test_stream_limit_cleans_partial_file(tmp_path, monkeypatch):
+    import io
+    import msr_ai_keyboard.downloads.controller as module
+
+    class Response:
+        status = 200
+        headers = {"Content-Length": "10"}
+        def __init__(self): self.stream = io.BytesIO(b"0123456789")
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def geturl(self): return "https://example.com/file"
+        def read(self, size): return self.stream.read(size)
+
+    class Opener:
+        def open(self, *args, **kwargs): return Response()
+
+    monkeypatch.setattr(module.urllib.request, "build_opener", lambda *args: Opener())
+    target = tmp_path / "too-large.bin"
+    with pytest.raises(DownloadError, match="exceeded"):
+        download_file(
+            "https://example.com/file", target, resolver=public_resolver,
+            max_bytes=5,
+        )
+    assert not target.exists()
