@@ -88,3 +88,33 @@ def test_speech_model_path_rejects_non_vosk_folder(monkeypatch, tmp_path):
     model.mkdir()
     with pytest.raises(ValueError, match="Vosk"):
         save_speech_model_path(model)
+
+
+def test_tts_model_path_is_saved_and_loaded(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import save_tts_model_path, selected_tts_model_path
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "voice.onnx"
+    model.write_bytes(b"model")
+    (tmp_path / "voice.onnx.json").write_text("{}", encoding="utf-8")
+
+    assert save_tts_model_path(model) == model.resolve()
+    assert selected_tts_model_path() == model.resolve()
+
+
+def test_tts_model_path_rejects_missing_config(monkeypatch, tmp_path):
+    from msr_ai_keyboard.models.storage import save_tts_model_path
+
+    if os.name == "nt":
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    else:
+        monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    model = tmp_path / "voice.onnx"
+    model.write_bytes(b"model")
+    with pytest.raises(ValueError, match="configuration"):
+        save_tts_model_path(model)
