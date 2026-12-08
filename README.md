@@ -9,7 +9,7 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Model format: user-selected GGUF model files
 - Model downloads: built-in starter-model downloader and Hugging Face Hub public repositories
 - Conversation memory: application-owned SQLite database stored on the user's computer
-- Offline voice input: Vosk speech recognition with local microphone capture through sounddevice
+- Offline voice input: selectable Vosk or faster-whisper speech recognition with local microphone capture through sounddevice
 - Offline voice output: Piper neural text-to-speech with local ONNX voices and sounddevice playback
 - Permission-based keyboard automation: user-approved text typing into the focused Windows application
 
