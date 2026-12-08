@@ -129,3 +129,15 @@
 - [ ] Validate GPU offload with a compatible native llama.cpp build
 - [ ] Evaluate Tamil/Tanglish quality and real microphone/TTS workflows
 - [ ] Publish tested hardware profiles based on measured results
+
+
+## Phase 13 — Offline Tamil and multilingual speech foundation
+- [x] Add optional faster-whisper local CPU INT8 transcription engine
+- [x] Require an extracted local model directory and enforce local-only loading
+- [x] Support Tamil/English language hints and automatic language detection
+- [x] Add bounded WAV validation and offline transcription CLI
+- [x] Add unit tests for local model validation and Tamil transcription flow
+- [ ] Integrate selectable Whisper/Vosk engines into the live microphone UI
+- [ ] Measure Tamil transcription quality, latency, and RAM on target Windows hardware
+- [ ] Evaluate locally available Tamil Piper voices and licensing
+- [ ] Test Tanglish/code-switching and noisy microphone samples
