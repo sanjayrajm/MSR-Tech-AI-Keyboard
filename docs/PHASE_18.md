@@ -25,7 +25,7 @@ Brightness control uses the Windows WMI monitor brightness interface and require
 
 ## Security limitations
 
-Repeated DNS validation reduces exposure but does not eliminate DNS rebinding or time-of-check/time-of-use races. The browser performs its own connection lookup after validation. Do not describe this as complete private-network isolation until a pinned resolver or local filtering proxy is implemented and tested.
+Repeated DNS validation reduces exposure but does not eliminate DNS rebinding or time-of-check/time-of-use races. The browser and downloader perform their own connection lookup after validation. Do not describe this as complete private-network isolation until a pinned resolver or local filtering proxy is implemented and tested. Downloads require HTTPS, reject non-public DNS answers and unsafe redirects, are capped at 100 MB, never overwrite, and remove partial files after failure or cancellation. The user approves the exact URL and destination before the background worker starts. Downloaded files are never opened or executed automatically.
 
 A Start Menu shortcut is not proof that its target is safe. The user must inspect the displayed app name and shortcut path. The launcher does not inspect shortcut targets or arguments. Windows may display its normal UAC prompt; the assistant does not elevate privileges or bypass UAC. Apps without Start Menu shortcuts are not discoverable in this increment.
 
@@ -34,10 +34,10 @@ OCR and page text are untrusted data, not user instructions. Screenshots are not
 ## Remaining
 
 1. Add more advanced desktop actions only after separate safety review.
-2. Add visible web search and download-only workflows. Downloads must remain disabled until the exact file and destination are approved.
+2. Add visible public web search; search results must remain untrusted data and never trigger actions automatically.
 3. Add end-to-end Windows GUI tests for OCR, mouse targeting, application launch, brightness, and cancellation.
 4. Verify DNS rebinding resistance with a pinned resolver/proxy design before claiming complete protection.
 
 ## Validation status
 
-Launcher unit tests use temporary directories and a fake opener; brightness tests use a fake display provider and do not change hardware settings. Real Windows Start Menu discovery and GUI approval testing remain required. Mouse move/click/drag, browser, brightness, and packaging acceptance tests must also be run on the target PC.
+Launcher unit tests use temporary directories and a fake opener; brightness tests use a fake display provider and do not change hardware settings. Download tests use mocked HTTP responses and DNS resolvers; no real files are downloaded from the internet during tests. Real Windows Start Menu discovery and GUI approval testing remain required. Mouse move/click/drag, browser, brightness, and packaging acceptance tests must also be run on the target PC.
