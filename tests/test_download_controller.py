@@ -35,7 +35,7 @@ def test_download_request_rejects_private_dns(tmp_path):
     def resolver(host, port, type):
         return [dns_answer("192.168.1.10")]
     with pytest.raises(ValueError, match="private"):
-        validate_download_request("https://example.com/file.bin", tmp_path / "file.bin")
+        validate_download_request("https://example.com/file.bin", tmp_path / "file.bin", public_resolver)
 
 
 def test_download_rejects_size_limit_before_writing(tmp_path, monkeypatch):
