@@ -11,9 +11,9 @@
 ## Safety boundaries
 - No shell, PowerShell, command prompt, process launch, file deletion, registry editing, or arbitrary script execution.
 - No unattended or hidden keystrokes.
-- Text is limited to 2,000 ASCII characters per action.
+- Text is limited to 500 ASCII characters per action.
 - Unicode/Tamil typing is not supported in this first keyboard backend. A future Windows Unicode input method must be designed and tested separately.
-- The UI provides a three-second handoff after approval so the user can focus the intended target application. Do not use this feature in password fields or other sensitive input areas.
+- The UI displays the exact text in the confirmation dialog and provides a three-second handoff after approval so the user can focus the intended target application. Do not use this feature in password fields or other sensitive input areas.
 
 ## Install
     python -m pip install -e ".[automation]"
