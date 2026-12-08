@@ -589,7 +589,7 @@ class MainWindow(QMainWindow):
             self._tts_thread.wait()
         if self._whisper_thread is not None and self._whisper_thread.isRunning():
             self._whisper_thread.stop()
-            self._whisper_thread.wait(35000)
+            self._whisper_thread.wait()
         super().closeEvent(event)
 
     def _refresh_history(self) -> None:
