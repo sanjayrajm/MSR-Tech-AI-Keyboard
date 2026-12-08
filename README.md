@@ -27,7 +27,7 @@ Use Python 3.11 or 3.12 for the initial Windows build.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,local-ai,speech,tts,automation]"
+python -m pip install -e ".[dev,local-ai,speech,tts,whisper,automation]"
 ```
 
 The `llama-cpp-python` package may require a compatible wheel or a C++ build toolchain on Windows. CPU inference is the initial supported path. GPU acceleration depends on installing a matching llama.cpp build for your hardware.
@@ -70,7 +70,7 @@ hf download Systran/faster-whisper-small --local-dir "C:\Models\faster-whisper-s
 python scripts/transcribe_local_wav.py --audio "C:\Audio\tamil-sample.wav" --model-dir "C:\Models\faster-whisper-small" --language ta --output "C:\Audio\transcript-ta.txt"
 ```
 
-The model download requires internet once. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. This initial Whisper path transcribes WAV files; the existing Vosk microphone button remains separate for live capture. See [Phase 13 multilingual speech guide](docs/PHASE_13.md).
+The model download requires internet once. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. The microphone button now lets you choose Whisper for Tamil/multilingual recording or Vosk for lightweight live transcription. Whisper transcribes after you stop recording. See [Phase 13](docs/PHASE_13.md) and [Phase 14 live integration](docs/PHASE_14.md).
 
 ## Permission-based browser assistant
 
@@ -100,7 +100,7 @@ Conversations are stored in SQLite under:
 - Windows: `%LOCALAPPDATA%\MSR Tech\AI Keyboard\chat_history.sqlite3`
 - Linux: `$XDG_DATA_HOME/MSR Tech/AI Keyboard/chat_history.sqlite3` (defaults to `~/.local/share`)
 
-The selected speech model folder is saved separately in `speech_settings.json`. The selected Piper voice path is saved in `tts_settings.json`. The app restores the most recently active conversation on startup. Use **New conversation** to start a separate thread and select a conversation in the left sidebar to reopen it. Chat history is local and is not synced to a cloud service. The database is not encrypted by this phase, so protect your Windows account and device.
+The selected Vosk model folder is saved in `speech_settings.json`; the local Whisper model folder is saved in `whisper_settings.json`. The selected Piper voice path is saved in `tts_settings.json`. The app restores the most recently active conversation on startup. Use **New conversation** to start a separate thread and select a conversation in the left sidebar to reopen it. Chat history is local and is not synced to a cloud service. The database is not encrypted by this phase, so protect your Windows account and device.
 
 Optional model tuning:
 
@@ -153,7 +153,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Model selection and starter-model download.
 - SQLite conversation history, automatic conversation titles, history selection, and restore-on-startup.
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
-- Optional faster-whisper CPU INT8 offline WAV transcription with Tamil/English hints and automatic language detection.
+- Optional faster-whisper CPU INT8 offline WAV and microphone transcription with Tamil/English/Hindi hints and automatic language detection.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
