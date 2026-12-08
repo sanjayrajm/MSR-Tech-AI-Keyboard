@@ -54,9 +54,15 @@ class WhisperRecognitionThread(QThread):
             return
 
         try:
+            device = sd.query_devices(kind="input")
+            sample_rate = int(device["default_samplerate"])
+            if sample_rate < 8000 or sample_rate > 96000:
+                raise RuntimeError("The selected microphone sample rate must be between 8 kHz and 96 kHz.")
+            self._sample_rate = sample_rate
+            self._max_bytes = sample_rate * 2 * 60 * 30
             chunks: list[bytes] = []
             with sd.RawInputStream(
-                samplerate=self._sample_rate,
+                samplerate=sample_rate,
                 blocksize=4000,
                 dtype="int16",
                 channels=1,
