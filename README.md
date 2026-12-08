@@ -17,7 +17,7 @@ The inference engine, speech recognizer, and speech synthesizer run inside the a
 
 ## Windows installer and release build
 
-The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a packaged executable smoke test and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
+The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a continuous Windows frozen-app build/smoke-test job and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, and Piper model files are not included; users select or download those separately.
 
 ## Windows setup
 
