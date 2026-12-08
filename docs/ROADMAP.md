@@ -204,7 +204,8 @@
 - [x] Map OCR text and bounding boxes to proposed mouse targets; show matching target coordinates without clicking
 - [x] Add one-use, user-approved mouse move and single-click actions from OCR-selected targets
 - [ ] Add approved scroll and expanded keyboard actions
-- [x] Add local Start Menu .lnk discovery, search, and one-use launch approval service (GUI integration pending)
+- [x] Add local Start Menu .lnk discovery, search, and one-use launch approval service
+- [x] Add visible application search, exact shortcut selection, and Cancel-default launch confirmation
 - [ ] Add Windows brightness detection/control with hardware capability checks and approval
 - [ ] Add visible Google/web search and download workflows; keep downloads disabled until the user confirms the exact file and destination
 - [ ] Add prompt-injection defenses for page content and screenshot OCR; never treat page instructions as user commands
