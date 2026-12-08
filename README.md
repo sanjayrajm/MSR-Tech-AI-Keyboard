@@ -33,7 +33,7 @@ Build and verify one module at a time. Keep modules separated, document interfac
 - Local storage: SQLite
 - Tests: pytest
 
-## Run the Phase 2 desktop preview
+## Run the desktop app with Gemini AI
 
 Requirements: Python 3.10 or newer and Windows (the UI is also suitable for development on other desktop platforms with Qt).
 
@@ -41,6 +41,7 @@ Requirements: Python 3.10 or newer and Windows (the UI is also suitable for deve
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
+$env:GEMINI_API_KEY = "YOUR_API_KEY"
 python -m msr_ai_keyboard
 ```
 
@@ -50,7 +51,7 @@ Run tests with:
 python -m pytest
 ```
 
-See [docs/PHASE_02.md](docs/PHASE_02.md) for the current milestone and limitations.
+See [docs/PHASE_04.md](docs/PHASE_04.md) for Gemini configuration and current limitations. The API key is read from the GEMINI_API_KEY environment variable (or GOOGLE_API_KEY); never commit a real key.
 
 ## Safety principles
 
@@ -61,6 +62,8 @@ See [docs/PHASE_02.md](docs/PHASE_02.md) for the current milestone and limitatio
 
 ## Current status
 
-- Phase 01: repository overview, roadmap, and ignore rules committed.
-- Phase 02: PySide6 desktop shell, chat composer, local message display, and core message model committed.
-- Not implemented yet: LLM/API integration, speech recognition, text-to-speech, system-wide typing, browser automation, and Windows UI automation.
+- Phase 01: repository architecture and development setup committed.
+- Phase 02: PySide6 desktop shell and chat interface committed.
+- Phase 03: command contracts, local orchestration, error handling, and structured logging committed.
+- Phase 04: Gemini provider integration and background chat requests committed; live API verification is pending.
+- Not implemented yet: speech recognition, text-to-speech, system-wide typing, browser automation, and Windows UI automation.
