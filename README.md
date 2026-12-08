@@ -115,6 +115,14 @@ Click **Type into app**, enter the text, and inspect the exact text shown in the
 
 The first version accepts up to 500 ASCII characters and a restricted key/shortcut allowlist in its automation service. It does not execute shell commands, launch programs, delete files, or run scripts. Unicode and Tamil keyboard input are not yet supported. Do not use this feature in password fields or sensitive applications.
 
+## Windows display brightness
+
+Install the optional Windows-only WMI dependencies:
+
+    python -m pip install -e ".[brightness]"
+
+Click **Display brightness** to detect whether the current display exposes Windows WMI brightness controls. The app shows the current level and only offers levels reported by the display. It asks for a separate confirmation (Cancel is the default) before making one change. If the display does not expose the WMI interface, the app reports that brightness control is unavailable. This path does not run PowerShell or shell commands. Some external monitors and laptop panels do not expose WMI brightness controls.
+
 ## Local conversation memory
 
 Conversations are stored in SQLite under:
