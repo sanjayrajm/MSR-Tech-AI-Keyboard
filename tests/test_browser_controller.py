@@ -2,6 +2,7 @@ import pytest
 
 from msr_ai_keyboard.browser.controller import (
     BrowserAutomationController,
+    BrowserAutomationError,
     BrowserRuntimeUnavailable,
     BrowserWorkflow,
     validate_http_url,
@@ -61,3 +62,23 @@ def test_controller_reports_missing_playwright_runtime(monkeypatch):
     controller = BrowserAutomationController()
     with pytest.raises(BrowserRuntimeUnavailable):
         controller.run(BrowserWorkflow("https://example.com"))
+
+
+
+def test_form_submission_requires_exact_explicit_approval():
+    workflow = validate_workflow(
+        "https://example.com", "#message", "Hello", "button[type=submit]"
+    )
+    controller = BrowserAutomationController()
+
+    with pytest.raises(BrowserAutomationError, match="requires a separate approval"):
+        controller.run(workflow)
+
+    approval = controller.approve_submission(workflow)
+    assert approval.workflow == workflow
+
+
+def test_submission_approval_cannot_be_created_without_submit_selector():
+    workflow = validate_workflow("https://example.com")
+    with pytest.raises(ValueError, match="submit selector"):
+        BrowserAutomationController.approve_submission(workflow)
