@@ -7,8 +7,10 @@ from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEd
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.providers.base import AIProvider
 from msr_ai_keyboard.models.storage import save_selected_model
+from msr_ai_keyboard.models.catalog import STARTER_MODEL
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 from msr_ai_keyboard.ui.model_load_thread import ModelLoadThread
+from msr_ai_keyboard.ui.model_download_thread import ModelDownloadThread
 
 STYLESHEET = """
 QMainWindow, QWidget#central { background: #0b1020; color: #e8edf8; }
@@ -42,6 +44,7 @@ class MainWindow(QMainWindow):
         self.ai_provider = ai_provider
         self._ai_thread: AIReplyThread | None = None
         self._model_load_thread: ModelLoadThread | None = None
+        self._model_download_thread: ModelDownloadThread | None = None
         self.setWindowTitle("MSR Tech AI Keyboard")
         self.resize(1180, 760)
         self.setMinimumSize(850, 600)
@@ -108,6 +111,10 @@ class MainWindow(QMainWindow):
         self.choose_model_button = QPushButton("Choose GGUF model")
         self.choose_model_button.clicked.connect(self._choose_model)
         top.addWidget(self.choose_model_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.download_model_button = QPushButton("Download starter model")
+        self.download_model_button.setToolTip("Download Qwen2.5 3B Instruct Q4_K_M (about 2.1 GB)")
+        self.download_model_button.clicked.connect(self._download_starter_model)
+        top.addWidget(self.download_model_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -163,7 +170,11 @@ class MainWindow(QMainWindow):
         if not model_path:
             return
 
+        self._start_model_load(model_path)
+
+    def _start_model_load(self, model_path: str) -> None:
         self.choose_model_button.setEnabled(False)
+        self.download_model_button.setEnabled(False)
         self.model_badge.setText("●  LOADING MODEL")
         self._model_load_thread = ModelLoadThread(model_path, self)
         self._model_load_thread.model_ready.connect(self._on_model_ready)
@@ -171,6 +182,38 @@ class MainWindow(QMainWindow):
         self._model_load_thread.finished.connect(self._on_model_load_finished)
         self._model_load_thread.finished.connect(self._model_load_thread.deleteLater)
         self._model_load_thread.start()
+
+    def _download_starter_model(self) -> None:
+        if (
+            self._model_download_thread is not None
+            and self._model_download_thread.isRunning()
+        ):
+            return
+        if self._model_load_thread is not None and self._model_load_thread.isRunning():
+            return
+        self.choose_model_button.setEnabled(False)
+        self.download_model_button.setEnabled(False)
+        self.model_badge.setText("●  DOWNLOADING ~2.1 GB")
+        self._model_download_thread = ModelDownloadThread(STARTER_MODEL, self)
+        self._model_download_thread.download_ready.connect(self._on_model_download_ready)
+        self._model_download_thread.download_failed.connect(self._on_model_download_error)
+        self._model_download_thread.finished.connect(self._on_model_download_finished)
+        self._model_download_thread.finished.connect(self._model_download_thread.deleteLater)
+        self._model_download_thread.start()
+
+    def _on_model_download_ready(self, model_path: str) -> None:
+        self._append_assistant_message("Starter model downloaded. Loading it into the local runtime now.")
+        self._start_model_load(model_path)
+
+    def _on_model_download_error(self, message: str) -> None:
+        self.model_badge.setText("●  MODEL SETUP")
+        self._append_assistant_message(message)
+
+    def _on_model_download_finished(self) -> None:
+        self._model_download_thread = None
+        if self._model_load_thread is None:
+            self.choose_model_button.setEnabled(True)
+            self.download_model_button.setEnabled(True)
 
     def _on_model_ready(self, provider: AIProvider) -> None:
         self.ai_provider = provider
@@ -185,9 +228,10 @@ class MainWindow(QMainWindow):
     def _on_model_load_finished(self) -> None:
         self._model_load_thread = None
         self.choose_model_button.setEnabled(True)
+        self.download_model_button.setEnabled(True)
 
     def _show_welcome(self) -> None:
-        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. Download a GGUF model and set MSR_AI_MODEL_PATH to enable private, local AI replies. No API key is needed.")
+        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. Choose a local GGUF model or use Download starter model to install the built-in catalog choice. No API key is needed.")
 
     def _add_message(self, role: str, text: str) -> None:
         card = QFrame()
@@ -226,8 +270,8 @@ class MainWindow(QMainWindow):
 
         if self.ai_provider is None:
             self._append_assistant_message(
-                "No local AI model is loaded. Download a GGUF model, set "
-                "MSR_AI_MODEL_PATH to its full file path, and restart the app. "
+                "No local AI model is loaded. Choose a GGUF model or download "
+                "the starter model using the model controls above. "
                 "This software does not require Ollama or a cloud API key."
             )
             return
