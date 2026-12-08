@@ -1,0 +1,39 @@
+"""Runtime checks for packaged Windows builds."""
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+
+REQUIRED_MODULES = ("PySide6.QtCore", "PySide6.QtWidgets")
+OPTIONAL_MODULES = (
+    "llama_cpp",
+    "vosk",
+    "sounddevice",
+    "piper",
+    "pyautogui",
+    "playwright",
+)
+
+
+def run_packaging_smoke_test(*, require_optional: bool = False) -> tuple[int, dict[str, Any]]:
+    """Import packaged dependencies and return an exit code plus structured results."""
+    results: dict[str, Any] = {"required": {}, "optional": {}, "ok": True}
+    for module_name in REQUIRED_MODULES:
+        try:
+            importlib.import_module(module_name)
+            results["required"][module_name] = "ok"
+        except Exception as exc:
+            results["required"][module_name] = f"FAILED: {type(exc).__name__}: {exc}"
+            results["ok"] = False
+
+    for module_name in OPTIONAL_MODULES:
+        try:
+            importlib.import_module(module_name)
+            results["optional"][module_name] = "ok"
+        except Exception as exc:
+            results["optional"][module_name] = f"unavailable: {type(exc).__name__}: {exc}"
+            if require_optional:
+                results["ok"] = False
+
+    return (0 if results["ok"] else 1), results
