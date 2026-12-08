@@ -77,3 +77,15 @@ def test_execute_rejects_forged_action():
     controller = DesktopAutomationController(FakeKeyboard())
     with pytest.raises(AutomationDenied):
         controller.execute(type("Approval", (), {"action": "run_shell", "payload": "format"})())
+
+
+def test_approval_can_only_be_used_once():
+    keyboard = FakeKeyboard()
+    controller = DesktopAutomationController(keyboard)
+    approval = controller.approve_key("enter")
+
+    controller.execute(approval)
+    with pytest.raises(AutomationDenied, match="already been used"):
+        controller.execute(approval)
+
+    assert keyboard.calls == [("press", "enter")]
