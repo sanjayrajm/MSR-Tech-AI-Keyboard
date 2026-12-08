@@ -35,7 +35,7 @@ The DNS guard and unit tests are committed. The desktop perception and interacti
 
 - Added LocalScreenReader for explicit screenshot capture and local Tesseract OCR.
 - Added OCR line grouping with bounding boxes and confidence filtering.
-- Added text matching that reports screen coordinates; it does not click.
+- Added text matching that reports screen coordinates; it does not click.\n- Added unit tests for OCR grouping, confidence filtering, coordinate bounds, and target text matching.\n- Added optional OCR dependencies to Windows CI and packaging diagnostics; the Tesseract executable and language packs remain separately installed system components.
 - Added a background Qt worker and a Read screen button. The user initiates every capture and may optionally search for a visible label such as Download.
 - OCR text is treated as untrusted data. Screenshots are not saved to chat history.
 - Install optional Python dependencies with python -m pip install -e ".[screen]", then install the Windows Tesseract OCR application separately. Set TESSERACT_CMD if it is not on PATH. Install the relevant language data for Tamil OCR.
