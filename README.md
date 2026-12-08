@@ -1,70 +1,72 @@
 # MSR Tech AI Keyboard
 
-A Windows desktop AI assistant that combines voice input, natural-language command understanding, keyboard text insertion, Windows application control, and browser automation.
+A standalone desktop AI assistant designed to run local language models inside the application process. It does not require Ollama, cloud AI accounts, or API keys.
 
-## Development approach
+## Architecture
 
-Build and verify one module at a time. Keep modules separated, document interfaces, and integrate only after each module has a working test.
+- Desktop application: Python + PySide6
+- Embedded inference: llama.cpp through the in-process `llama-cpp-python` binding
+- Model format: user-selected GGUF model files
+- Model downloads: Hugging Face Hub public repositories, downloaded directly into the app's model folder
+- Conversation state: application-owned memory; local persistence will be added in a later phase
+- Voice, keyboard automation, browser automation, and Windows UI automation: separate modules with explicit permission boundaries
 
-## Planned modules
+The inference engine is embedded in the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. A model file is still required; model weights are not bundled in the source repository.
 
-1. Project architecture and development environment
-2. Windows desktop frontend (chat-style interface)
-3. Backend application services and command orchestration
-4. AI provider integration (Google Gemini, with a provider-independent interface)
-5. Voice input (Tamil, English, and Tanglish speech recognition)
-6. Voice output (text-to-speech)
-7. AI command understanding and planning
-8. System-wide keyboard and text insertion engine
-9. Windows application and UI automation
-10. Browser search and navigation automation
-11. Website form assistance with user review and explicit submit confirmation
-12. Local conversation and preference storage
-13. Permissions, privacy, and security
-14. Unit, integration, and end-to-end testing
-15. Windows packaging and installer
+## Windows setup
 
-## Technology direction
-
-- Desktop UI: Python + PySide6
-- Speech recognition: evaluate Whisper-compatible local and hosted options
-- AI orchestration: provider-independent interface around an LLM
-- Browser automation: Playwright
-- Windows UI automation: evaluate Windows UI Automation support
-- Local storage: SQLite
-- Tests: pytest
-
-## Run the desktop app with Gemini AI
-
-Requirements: Python 3.10 or newer and Windows (the UI is also suitable for development on other desktop platforms with Qt).
+Use Python 3.11 or 3.12 for the initial Windows build.
 
 ```powershell
-py -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-$env:GEMINI_API_KEY = "YOUR_API_KEY"
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev,local-ai]"
+```
+
+The `llama-cpp-python` package may require a compatible wheel or a C++ build toolchain on Windows. CPU inference is the initial supported path. GPU acceleration depends on installing a matching llama.cpp build for your hardware.
+
+## Download a public GGUF model
+
+Choose a model that fits your RAM and review its license before downloading. Example command (check the repository for the exact filename):
+
+```powershell
+python scripts/download_model.py --repo-id Qwen/Qwen2.5-3B-Instruct-GGUF --filename qwen2.5-3b-instruct-q4_k_m.gguf
+```
+
+Then set the downloaded file path in the current PowerShell session:
+
+```powershell
+$env:MSR_AI_MODEL_PATH = "C:\Users\YOUR_USER\AppData\Local\MSR Tech\AI Keyboard\models\qwen2.5-3b-instruct-q4_k_m.gguf"
 python -m msr_ai_keyboard
 ```
 
-Run tests with:
+You can also set `MSR_AI_MODEL_PATH` permanently in Windows Environment Variables. Optional tuning:
+
+- `MSR_AI_CONTEXT_SIZE`: context window; default 4096.
+- `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
+- `MSR_AI_GPU_LAYERS`: GPU layers; default 0 (CPU-only).
+
+## Run tests
 
 ```powershell
-python -m pytest
+python -m pytest -v
 ```
 
-See [docs/PHASE_04.md](docs/PHASE_04.md) for Gemini configuration and current limitations. The API key is read from the GEMINI_API_KEY environment variable (or GOOGLE_API_KEY); never commit a real key.
+Tests use mocked engines and do not need a model download or network access.
 
-## Safety principles
+## Security and privacy
 
-- Never store API keys, passwords, or personal credentials in Git.
-- Ask before consequential actions such as sending forms, making bookings, purchases, or deleting data.
-- Show the user the target and the data to be submitted before final confirmation.
-- Keep voice capture visible and user-controlled.
+- No cloud API key is required or read by the application.
+- Public model downloads need internet access once; inference runs locally after download.
+- The model file remains on the user's computer.
+- Review model licenses and provenance before use.
+- Side-effecting automation must require a clear user confirmation.
 
-## Current status
+## Current implementation status
 
-- Phase 01: repository architecture and development setup committed.
-- Phase 02: PySide6 desktop shell and chat interface committed.
-- Phase 03: command contracts, local orchestration, error handling, and structured logging committed.
-- Phase 04: Gemini provider integration and background chat requests committed; live API verification is pending.
-- Not implemented yet: speech recognition, text-to-speech, system-wide typing, browser automation, and Windows UI automation.
+- Desktop chat UI and command orchestration exist.
+- Embedded local inference adapter and GGUF model storage foundation have been added.
+- Model selection/download is currently command-line based.
+- A first-run model manager UI, persistent chat database, voice, keyboard automation, browser automation, and installer remain future work.
+- Hardware compatibility and real local inference still require testing on the target Windows PC.
