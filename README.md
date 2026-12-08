@@ -7,7 +7,7 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Desktop application: Python + PySide6
 - Embedded inference: llama.cpp through the in-process `llama-cpp-python` binding
 - Model format: user-selected GGUF model files
-- Model downloads: Hugging Face Hub public repositories, downloaded directly into the app's model folder
+- Model downloads: built-in starter-model downloader and Hugging Face Hub public repositories, downloaded directly into the app's model folder
 - Conversation state: application-owned memory; local persistence will be added in a later phase
 - Voice, keyboard automation, browser automation, and Windows UI automation: separate modules with explicit permission boundaries
 
@@ -40,7 +40,7 @@ Start the application:
 python -m msr_ai_keyboard
 ```
 
-Click **Choose GGUF model** in the app and select the downloaded file. The app remembers this selection for the next launch. You can optionally override it with `MSR_AI_MODEL_PATH`. Optional tuning:
+Use **Download starter model** in the app to download the curated Qwen2.5 3B GGUF (about 2.1 GB), or click **Choose GGUF model** to select another file. The app remembers the selected model for the next launch. You can optionally override it with `MSR_AI_MODEL_PATH`. Optional tuning:
 
 - `MSR_AI_CONTEXT_SIZE`: context window; default 4096.
 - `MSR_AI_THREADS`: CPU threads; default 0 (runtime default).
@@ -66,6 +66,6 @@ Tests use mocked engines and do not need a model download or network access.
 
 - Desktop chat UI and command orchestration exist.
 - Embedded local inference adapter and GGUF model storage foundation have been added.
-- Model selection/download is currently command-line based.
+- Model selection is available in the desktop UI; a built-in starter-model download button is included.
 - A first-run model manager UI, persistent chat database, voice, keyboard automation, browser automation, and installer remain future work.
 - Hardware compatibility and real local inference still require testing on the target Windows PC.
