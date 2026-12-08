@@ -98,16 +98,21 @@ class _ResultParser(HTMLParser):
 def _unwrap_result_url(raw_url: str) -> str:
     if not raw_url:
         return ""
-    parsed = urllib.parse.urlparse(raw_url)
-    if parsed.scheme in {"http", "https"} and parsed.hostname:
-        return raw_url
-    if parsed.path == "/l/" and (parsed.hostname == "duckduckgo.com" or (parsed.hostname or "").endswith(".duckduckgo.com")):
+    candidate = "https:" + raw_url if raw_url.startswith("//") else raw_url
+    parsed = urllib.parse.urlparse(candidate)
+    is_duckduckgo = (
+        parsed.hostname == "duckduckgo.com"
+        or (parsed.hostname or "").endswith(".duckduckgo.com")
+    )
+    if is_duckduckgo and parsed.path == "/l/":
         values = urllib.parse.parse_qs(parsed.query)
         target = values.get("uddg", [""])[0]
-        target = urllib.parse.unquote(target)
         target_parsed = urllib.parse.urlparse(target)
         if target_parsed.scheme in {"http", "https"} and target_parsed.hostname:
             return target
+        return ""
+    if parsed.scheme in {"http", "https"} and parsed.hostname:
+        return candidate
     return ""
 
 
