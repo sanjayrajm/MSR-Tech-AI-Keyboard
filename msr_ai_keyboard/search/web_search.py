@@ -48,6 +48,7 @@ class _ResultParser(HTMLParser):
         self.results: list[SearchResult] = []
         self._anchor = None
         self._snippet = None
+        self._snippet_tag = None
         self._current_title = []
         self._current_url = ""
         self._current_snippet = []
@@ -67,6 +68,7 @@ class _ResultParser(HTMLParser):
             self._capture = "title"
         elif "result__snippet" in classes:
             self._snippet = True
+            self._snippet_tag = tag
             self._current_snippet = []
             self._capture = "snippet"
 
@@ -84,11 +86,12 @@ class _ResultParser(HTMLParser):
                 self.results.append(SearchResult(title[:300], url, ""))
             self._anchor = False
             self._capture = None
-        elif self._snippet and self._capture == "snippet":
+        elif self._snippet and tag == self._snippet_tag and self._capture == "snippet":
             snippet = " ".join("".join(self._current_snippet).split())[:600]
             if self.results and not self.results[-1].snippet:
                 self.results[-1].snippet = snippet
             self._snippet = False
+            self._snippet_tag = None
             self._capture = None
 
 
@@ -98,7 +101,7 @@ def _unwrap_result_url(raw_url: str) -> str:
     parsed = urllib.parse.urlparse(raw_url)
     if parsed.scheme in {"http", "https"} and parsed.hostname:
         return raw_url
-    if parsed.path == "/l/" and parsed.netloc.endswith("duckduckgo.com"):
+    if parsed.path == "/l/" and (parsed.hostname == "duckduckgo.com" or (parsed.hostname or "").endswith(".duckduckgo.com")):
         values = urllib.parse.parse_qs(parsed.query)
         target = values.get("uddg", [""])[0]
         target = urllib.parse.unquote(target)
