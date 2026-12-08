@@ -100,7 +100,7 @@ Install the optional keyboard automation dependency with the Windows setup comma
 
     python -m pip install -e ".[automation]"
 
-Click **Type into app**, enter the text, and inspect the exact text shown in the confirmation dialog. After you approve, you have three seconds to switch to the intended application. The app types the text once into the currently focused window. A pending action can be cancelled during the countdown. Each action requires a new confirmation; no permission is remembered between launches. Phase 16 also supports a strict `msr-action` response block from the local model, but parsing a proposal never executes it. The app shows a separate approval dialog for the exact ASCII text before scheduling the action.
+Click **Type into app**, enter the text, and inspect the exact text shown in the confirmation dialog. After you approve, you have three seconds to switch to the intended application. The app types the text once into the currently focused window. A pending action can be cancelled during the countdown. Each action requires a new confirmation; no permission is remembered between launches. Phases 16–17 also support strict `msr-action` response blocks from the local model. Parsing never executes a proposal; the app shows a separate approval dialog before typing, navigation, or form filling. Model-proposed browser actions cannot submit forms.
 
 The first version accepts up to 500 ASCII characters and a restricted key/shortcut allowlist in its automation service. It does not execute shell commands, launch programs, delete files, or run scripts. Unicode and Tamil keyboard input are not yet supported. Do not use this feature in password fields or sensitive applications.
 
