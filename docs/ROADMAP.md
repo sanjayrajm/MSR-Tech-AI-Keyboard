@@ -202,7 +202,7 @@
 - [x] Add local screen capture and OCR with visible user-triggered screen-reading controls
 - [x] Add tests for OCR line grouping, confidence filtering, bounds validation, and text matching
 - [x] Map OCR text and bounding boxes to proposed mouse targets; show matching target coordinates without clicking
-- [ ] Add one-use, user-approved mouse move, click, scroll, and expanded keyboard actions
+- [x] Add one-use, user-approved mouse move and single-click actions from OCR-selected targets\n- [ ] Add approved scroll and expanded keyboard actions
 - [ ] Add a safe Windows application launcher that only opens user-confirmed installed apps
 - [ ] Add Windows brightness detection/control with hardware capability checks and approval
 - [ ] Add visible Google/web search and download workflows; keep downloads disabled until the user confirms the exact file and destination
