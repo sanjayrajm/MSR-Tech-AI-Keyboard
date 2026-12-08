@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (
 )
 
 from msr_ai_keyboard.core.models import ChatMessage
+from msr_ai_keyboard.browser.controller import BrowserWorkflow, validate_workflow
+from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
 from msr_ai_keyboard.automation.desktop_controller import (
     AutomationApproval,
     DesktopAutomationController,
@@ -70,6 +72,7 @@ class MainWindow(QMainWindow):
         self._speech_thread: SpeechRecognitionThread | None = None
         self._tts_thread: TextToSpeechThread | None = None
         self._automation_thread: AutomationThread | None = None
+        self._browser_thread: BrowserAutomationThread | None = None
         self._pending_automation: AutomationApproval | None = None
         self._automation_timer = QTimer(self)
         self._automation_timer.setSingleShot(True)
@@ -168,6 +171,10 @@ class MainWindow(QMainWindow):
         self.cancel_automation_button.setEnabled(False)
         self.cancel_automation_button.clicked.connect(self._cancel_pending_automation)
         top.addWidget(self.cancel_automation_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.browser_button = QPushButton("Browser assistant")
+        self.browser_button.setToolTip("Open and inspect a public website, or fill a permitted text field with confirmation.")
+        self.browser_button.clicked.connect(self._start_browser_workflow)
+        top.addWidget(self.browser_button, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
         divider = QFrame()
         divider.setFrameShape(QFrame.Shape.HLine)
@@ -314,6 +321,121 @@ class MainWindow(QMainWindow):
         if self.status_label.text().startswith(("Generating", "Stopping")):
             self.status_label.setText("Offline speech session ended.")
 
+    def _start_browser_workflow(self) -> None:
+        if self._browser_thread is not None and self._browser_thread.isRunning():
+            self.status_label.setText("A browser workflow is already running.")
+            return
+
+        url, accepted = QInputDialog.getText(
+            self, "Browser assistant", "Public website URL (http:// or https://):"
+        )
+        if not accepted:
+            return
+        action, accepted = QInputDialog.getItem(
+            self,
+            "Browser assistant",
+            "Choose an action:",
+            ["Open website and read page", "Fill one text field", "Fill a text field and submit"],
+            0,
+            False,
+        )
+        if not accepted:
+            return
+
+        selector = None
+        value = None
+        submit_selector = None
+        if action != "Open website and read page":
+            selector, accepted = QInputDialog.getText(
+                self, "Form field", "CSS selector for a visible text input or textarea:"
+            )
+            if not accepted:
+                return
+            value, accepted = QInputDialog.getMultiLineText(
+                self, "Form value", "Exact text to fill (maximum 2,000 characters):"
+            )
+            if not accepted:
+                return
+
+        try:
+            workflow = validate_workflow(url, selector, value)
+        except ValueError as exc:
+            QMessageBox.warning(self, "Browser action rejected", str(exc))
+            return
+
+        confirmation = QMessageBox(self)
+        confirmation.setIcon(QMessageBox.Icon.Warning)
+        confirmation.setWindowTitle("Confirm browser navigation")
+        confirmation.setText(
+            "A visible, temporary Chromium window will open this public website. "
+            "Page content is untrusted and will not be treated as instructions."
+        )
+        confirmation.setInformativeText(
+            f"Website: {workflow.url}\nAction: {action}"
+            + (f"\nCSS selector: {workflow.selector}\nText to fill: {workflow.value}" if selector else "")
+        )
+        confirmation.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+        )
+        confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if confirmation.exec() != QMessageBox.StandardButton.Yes:
+            return
+
+        if action == "Fill a text field and submit":
+            submit_selector, accepted = QInputDialog.getText(
+                self, "Submit control", "CSS selector for the submit button:"
+            )
+            if not accepted:
+                return
+            try:
+                workflow = validate_workflow(url, selector, value, submit_selector)
+            except ValueError as exc:
+                QMessageBox.warning(self, "Submit action rejected", str(exc))
+                return
+            submit_confirmation = QMessageBox(self)
+            submit_confirmation.setIcon(QMessageBox.Icon.Critical)
+            submit_confirmation.setWindowTitle("Confirm external form submission")
+            submit_confirmation.setText(
+                "This will click the selected submit control. It may send information "
+                "to an external website or cause an irreversible action."
+            )
+            submit_confirmation.setInformativeText(
+                f"Website: {workflow.url}\nField selector: {workflow.selector}"
+                f"\nExact value: {workflow.value}\nSubmit selector: {workflow.submit_selector}"
+            )
+            submit_confirmation.setStandardButtons(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
+            )
+            submit_confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
+            if submit_confirmation.exec() != QMessageBox.StandardButton.Yes:
+                return
+
+        self.browser_button.setEnabled(False)
+        self.status_label.setText("Opening the visible browser and running the approved workflow…")
+        self._browser_thread = BrowserAutomationThread(workflow, parent=self)
+        self._browser_thread.workflow_finished.connect(self._on_browser_finished)
+        self._browser_thread.workflow_failed.connect(self._on_browser_failed)
+        self._browser_thread.finished.connect(self._on_browser_thread_finished)
+        self._browser_thread.finished.connect(self._browser_thread.deleteLater)
+        self._browser_thread.start()
+
+    def _on_browser_finished(self, page_text: str) -> None:
+        self.status_label.setText("Browser workflow finished. Page text was not saved to chat history.")
+        result = QMessageBox(self)
+        result.setWindowTitle("Browser page result")
+        result.setText("Website opened and page text retrieved. The temporary browser context is closed.")
+        result.setDetailedText(page_text)
+        result.setStandardButtons(QMessageBox.StandardButton.Ok)
+        result.exec()
+
+    def _on_browser_failed(self, message: str) -> None:
+        self.status_label.setText(f"Browser workflow failed: {message}")
+        QMessageBox.warning(self, "Browser assistant", message)
+
+    def _on_browser_thread_finished(self) -> None:
+        self._browser_thread = None
+        self.browser_button.setEnabled(True)
+
     def _request_keyboard_typing(self) -> None:
         if self._automation_thread is not None and self._automation_thread.isRunning():
             self.status_label.setText("A keyboard action is already running.")
@@ -390,6 +512,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self._automation_timer.stop()
+        if self._browser_thread is not None and self._browser_thread.isRunning():
+            self._browser_thread.wait(35000)
         self._pending_automation = None
         if self._automation_thread is not None and self._automation_thread.isRunning():
             self._automation_thread.wait(6000)
