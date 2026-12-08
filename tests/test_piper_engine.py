@@ -43,11 +43,12 @@ def test_synthesize_to_wav_uses_local_piper_model(tmp_path, monkeypatch):
     output = tmp_path / "speech.wav"
 
     fake_voice = MagicMock()
+
     def write_valid_wav_header(text, wav):
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(22050)
-        wav.writeframes(b"\\x00\\x00")
+        wav.writeframes(bytes(2))
 
     fake_voice.synthesize_wav.side_effect = write_valid_wav_header
     fake_piper = MagicMock(PiperVoice=MagicMock(load=MagicMock(return_value=fake_voice)))
