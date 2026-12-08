@@ -4,9 +4,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMainWindow, QPushButton, QScrollArea, QSizePolicy,
     QVBoxLayout, QWidget)
-from msr_ai_keyboard.core.contracts import CommandRequest
 from msr_ai_keyboard.core.models import ChatMessage
-from msr_ai_keyboard.services.command_service import CommandOrchestrator
 from msr_ai_keyboard.providers.base import AIProvider
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 
@@ -36,11 +34,9 @@ QFrame#composer { background: #101a2d; border: 1px solid #283a57; border-radius:
 class MainWindow(QMainWindow):
     def __init__(
         self,
-        command_orchestrator: CommandOrchestrator | None = None,
         ai_provider: AIProvider | None = None,
     ) -> None:
         super().__init__()
-        self.command_orchestrator = command_orchestrator or CommandOrchestrator()
         self.ai_provider = ai_provider
         self._ai_thread: AIReplyThread | None = None
         self.setWindowTitle("MSR Tech AI Keyboard")
@@ -82,7 +78,7 @@ class MainWindow(QMainWindow):
         self.history.setToolTip("Conversation history is a visual placeholder in Phase 2.")
         side.addWidget(self.history, 1)
         side.addStretch(0)
-        side.addWidget(QLabel("PHASE 4  •  GEMINI AI"))
+        side.addWidget(QLabel("LOCAL AI  •  EMBEDDED ENGINE"))
         privacy = QLabel("Your microphone is off until you choose to enable it.")
         privacy.setObjectName("muted")
         privacy.setWordWrap(True)
@@ -139,7 +135,7 @@ class MainWindow(QMainWindow):
         self.send_button.clicked.connect(self._send_message)
         composer_layout.addWidget(self.send_button)
         content.addWidget(composer)
-        footer = QLabel("Gemini AI is ready when configured • Voice and computer control are not connected yet")
+        footer = QLabel("Local inference • No cloud API keys • Voice and computer control are separate modules")
         footer.setObjectName("muted")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("font-size: 11px;")
@@ -150,7 +146,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
 
     def _show_welcome(self) -> None:
-        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Configure a Gemini API key to enable AI replies. Voice input will arrive in a later phase.")
+        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Download a GGUF model and set MSR_AI_MODEL_PATH to enable private, local AI replies. No API key is needed.")
 
     def _add_message(self, role: str, text: str) -> None:
         card = QFrame()
@@ -188,9 +184,11 @@ class MainWindow(QMainWindow):
         self.input.clear()
 
         if self.ai_provider is None:
-            request = CommandRequest(text=message.content, source="desktop")
-            result = self.command_orchestrator.process(request)
-            self._append_assistant_message(result.message)
+            self._append_assistant_message(
+                "No local AI model is loaded. Download a GGUF model, set "
+                "MSR_AI_MODEL_PATH to its full file path, and restart the app. "
+                "This software does not require Ollama or a cloud API key."
+            )
             return
 
         self.input.setEnabled(False)
