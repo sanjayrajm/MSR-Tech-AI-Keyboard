@@ -27,14 +27,18 @@
 - [x] Connect the desktop UI to a local application service
 - [x] Add error handling and structured logging
 
-## Phase 04 — AI provider integration
+## Phase 04 — Standalone local AI runtime
+- [x] Remove cloud API key requirement from the base application
 - [x] Define provider-independent AI interface
-- [x] Add Google Gemini provider adapter
-- [x] Load API key and model from environment variables
-- [x] Connect Gemini replies to the desktop chat
-- [x] Run network requests outside the UI thread
-- [x] Add mocked provider and background-thread tests
-- [ ] Verify a live Gemini API request with a user-owned API key
+- [x] Add in-process llama.cpp GGUF inference adapter (no Ollama server)
+- [x] Add per-user local model storage and GGUF validation
+- [x] Add public GGUF model download utility
+- [x] Connect local model provider to the desktop chat
+- [x] Add local runtime setup guidance and architecture documentation
+- [x] Add tests for local model validation and provider role mapping
+- [ ] Build and test the embedded inference dependency on Windows
+- [ ] Download a compatible GGUF model and verify a real local response
+- [ ] Add a graphical model manager and first-run setup wizard
 
 ## Later phases
 See the full module sequence in the root README. Each phase must have tests and documentation before integration.
