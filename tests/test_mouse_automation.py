@@ -1,0 +1,79 @@
+import pytest
+
+from msr_ai_keyboard.automation.desktop_controller import (
+    AutomationDenied,
+    DesktopAutomationController,
+)
+
+
+class FakeMouse:
+    def __init__(self, size=(1280, 720)):
+        self.calls = []
+        self.current_size = size
+
+    def moveTo(self, x, y, duration=0):
+        self.calls.append(("move", x, y, duration))
+
+    def click(self, x, y, clicks=1, interval=0.0, button="left"):
+        self.calls.append(("click", x, y, clicks, button))
+
+    def size(self):
+        return self.current_size
+
+
+def test_approved_mouse_move_uses_only_approved_coordinates():
+    mouse = FakeMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_move(300, 200, 1280, 720)
+    controller.execute(approval)
+    assert mouse.calls == [("move", 300, 200, 0.15)]
+
+
+def test_approved_mouse_click_uses_only_approved_coordinates():
+    mouse = FakeMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_click(300, 200, 1280, 720)
+    controller.execute(approval)
+    assert mouse.calls == [("click", 300, 200, 1, "left")]
+
+
+@pytest.mark.parametrize("point", [(-1, 0), (1280, 0), (0, 720), (0, -1)])
+def test_mouse_approval_rejects_coordinates_outside_screen(point):
+    with pytest.raises(ValueError, match="outside"):
+        DesktopAutomationController.approve_mouse_move(*point, 1280, 720)
+
+
+def test_mouse_approval_rejects_unknown_button():
+    with pytest.raises(ValueError, match="Only left"):
+        DesktopAutomationController.approve_mouse_click(10, 10, 1280, 720, "x")
+
+
+def test_mouse_click_rejects_screen_size_changed_after_capture():
+    mouse = FakeMouse(size=(1920, 1080))
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_click(300, 200, 1280, 720)
+    with pytest.raises(AutomationDenied, match="dimensions changed"):
+        controller.execute(approval)
+    assert mouse.calls == []
+
+
+def test_mouse_approval_is_one_use():
+    mouse = FakeMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_click(300, 200, 1280, 720)
+    controller.execute(approval)
+    with pytest.raises(AutomationDenied, match="already been used"):
+        controller.execute(approval)
+
+
+def test_mouse_payload_rejects_extra_fields():
+    from msr_ai_keyboard.automation.desktop_controller import AutomationApproval
+
+    mouse = FakeMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = AutomationApproval(
+        "mouse_click",
+        '{"button":"left","height":720,"width":1280,"x":10,"y":10,"extra":1}',
+    )
+    with pytest.raises(AutomationDenied, match="unexpected fields"):
+        controller.execute(approval)
