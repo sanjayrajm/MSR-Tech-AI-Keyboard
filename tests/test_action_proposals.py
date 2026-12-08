@@ -55,7 +55,7 @@ def test_plain_reply_has_no_action_proposal():
     '{"action":"submit_form","url":"https://example.com"}',
     '{"action":"open_url","url":"http://127.0.0.1"}',
     '{"action":"open_url","url":"javascript:alert(1)"}',
-    '{"action":"fill_field","url":"https://example.com","selector":"#password","value":"secret"}',
+    '{"action":"fill_field","url":"https://example.com","selector":"#message","value":" "}',
     '{"action":"fill_field","url":"https://example.com","selector":"#message"}',
     'not json',
 ])
