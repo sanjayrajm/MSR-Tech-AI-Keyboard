@@ -2,7 +2,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 from msr_ai_keyboard.ui.main_window import MainWindow
 
@@ -17,7 +17,7 @@ def test_main_window_opens_and_shows_local_model_setup() -> None:
     assert window.input is not None
     assert window.mic_button.isEnabled() is False
     assert window.message_layout.count() == 2
-    assert "No API key is needed" in window.message_layout.itemAt(0).layout().itemAt(0).widget().text()
+    assert any("No API key is needed" in label.text() for label in window.findChildren(QLabel))
 
     window.close()
 
