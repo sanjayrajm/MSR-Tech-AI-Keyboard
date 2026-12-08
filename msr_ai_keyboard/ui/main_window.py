@@ -99,7 +99,7 @@ class MainWindow(QMainWindow):
         title_col.addWidget(subtitle)
         top.addLayout(title_col)
         top.addStretch(1)
-        badge = QLabel("●  UI PREVIEW")
+        badge = QLabel("●  LOCAL MODEL READY" if self.ai_provider is not None else "●  MODEL SETUP")
         badge.setStyleSheet("color: #f5b544; background: #332816; padding: 8px 11px; border-radius: 10px; font-size: 10px; font-weight: 800;")
         top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
         content.addLayout(top)
@@ -146,7 +146,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+L"), self, activated=self.input.setFocus)
 
     def _show_welcome(self) -> None:
-        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready for the next integrations. For now, type a message to preview the conversation layout. Download a GGUF model and set MSR_AI_MODEL_PATH to enable private, local AI replies. No API key is needed.")
+        self._add_message("assistant", "Welcome to MSR Tech AI Keyboard.\n\nThe desktop interface is ready. Download a GGUF model and set MSR_AI_MODEL_PATH to enable private, local AI replies. No API key is needed.")
 
     def _add_message(self, role: str, text: str) -> None:
         card = QFrame()
