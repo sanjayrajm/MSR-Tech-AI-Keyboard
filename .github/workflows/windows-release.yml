@@ -42,8 +42,23 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[local-ai,speech,tts,automation,browser]"
           python -m pip install "pyinstaller>=6.10"
+      - name: Install Chromium browser runtime
+        run: python -m playwright install chromium
+      - name: Run project test suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -v
+      - name: Check Python syntax
+        run: python -m compileall -q msr_ai_keyboard tests scripts
       - name: Build Windows application bundle
         run: python scripts/build_windows.py
+      - name: Verify packaged application runtime
+        shell: pwsh
+        run: |
+          $app = "dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe"
+          if (!(Test-Path $app)) { throw "Packaged application executable not found: $app" }
+          & $app --packaging-smoke-test --require-optional
+          if ($LASTEXITCODE -ne 0) { throw "Packaged application smoke test failed with exit code $LASTEXITCODE" }
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build per-user installer
