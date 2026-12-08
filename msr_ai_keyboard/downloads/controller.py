@@ -34,7 +34,7 @@ def validate_download_request(url: str, destination: str | Path, resolver=None) 
     target = Path(destination).expanduser()
     if not target.name or target.name in {".", ".."}:
         raise ValueError("Choose an exact destination filename.")
-        parent = target.parent.resolve()
+    parent = target.parent.resolve()
     if not parent.is_dir():
         raise ValueError("The destination folder must already exist.")
     target = parent / target.name
