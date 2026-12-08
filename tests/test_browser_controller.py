@@ -6,6 +6,7 @@ from msr_ai_keyboard.browser.controller import (
     BrowserRuntimeUnavailable,
     BrowserWorkflow,
     validate_http_url,
+    validate_public_destination,
     validate_workflow,
 )
 
@@ -82,3 +83,47 @@ def test_submission_approval_cannot_be_created_without_submit_selector():
     workflow = validate_workflow("https://example.com")
     with pytest.raises(ValueError, match="submit selector"):
         BrowserAutomationController.approve_submission(workflow)
+
+
+def _dns_answer(address):
+    return (2, 1, 6, "", (address, 443))
+
+
+def test_public_destination_accepts_public_dns_answers():
+    def resolver(host, port, type):
+        assert host == "example.com"
+        return [_dns_answer("93.184.216.34")]
+
+    assert validate_public_destination("https://example.com", resolver) == "https://example.com"
+
+
+@pytest.mark.parametrize("address", [
+    "127.0.0.1", "10.0.0.8", "192.168.1.10", "169.254.1.2",
+    "::1", "fc00::1", "fe80::1", "224.0.0.1",
+])
+def test_public_destination_rejects_non_global_dns_answers(address):
+    def resolver(host, port, type):
+        return [_dns_answer(address)]
+
+    with pytest.raises(ValueError, match="resolves to a private"):
+        validate_public_destination("https://example.com", resolver)
+
+
+def test_public_destination_rejects_mixed_public_and_private_dns_answers():
+    def resolver(host, port, type):
+        return [_dns_answer("93.184.216.34"), _dns_answer("192.168.0.1")]
+
+    with pytest.raises(ValueError, match="resolves to a private"):
+        validate_public_destination("https://example.com", resolver)
+
+
+def test_public_destination_rejects_unresolvable_hostname():
+    def resolver(host, port, type):
+        raise OSError("DNS unavailable")
+
+    with pytest.raises(ValueError, match="could not be safely resolved"):
+        validate_public_destination("https://example.com", resolver)
+
+
+def test_public_destination_accepts_global_ip_literal():
+    assert validate_public_destination("https://93.184.216.34") == "https://93.184.216.34"
