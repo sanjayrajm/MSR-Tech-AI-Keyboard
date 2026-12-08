@@ -21,7 +21,8 @@ Use 64-bit Python 3.12 in a clean virtual environment:
 The application bundle is written to dist\MSR Tech AI Keyboard. Install Inno Setup 6 and compile:
 
     $env:MSR_APP_VERSION = "0.1.0"
-    & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:MSR_APP_VERSION" "installer\msr-tech-ai-keyboard.iss"
+    $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+    & $iscc "/DAppVersion=$env:MSR_APP_VERSION" "installer\msr-tech-ai-keyboard.iss"
 
 The installer is written to dist\installer.
 
