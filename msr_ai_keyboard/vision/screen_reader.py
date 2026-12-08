@@ -106,7 +106,7 @@ class LocalScreenReader:
             )
         try:
             return pytesseract.image_to_data(
-                image, output_type=Output.DICT, config="--psm 6"
+                image, output_type=Output.DICT, config="--psm 6", timeout=20
             )
         except Exception as exc:
             raise ScreenReaderRuntimeUnavailable(f"Local OCR failed: {exc}") from exc
