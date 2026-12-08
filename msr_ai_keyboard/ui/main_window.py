@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (
 
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.assistant.intent_router import route_local_command
-from msr_ai_keyboard.assistant.action_proposals import (\n    ActionProposalError, ParsedBrowserProposal, parse_action_proposal,\n)
+from msr_ai_keyboard.assistant.action_proposals import (
+    ActionProposalError, ParsedBrowserProposal, parse_action_proposal,
+)
 from msr_ai_keyboard.browser.controller import (
     BrowserAutomationController,
     BrowserSubmissionApproval,
@@ -793,7 +795,7 @@ class MainWindow(QMainWindow):
             proposal = parse_action_proposal(reply)
         except ActionProposalError as exc:
             self._append_assistant_message(
-                reply + "\\n\\n[Action proposal rejected: " + str(exc) + "]"
+                reply + "\n\n[Action proposal rejected: " + str(exc) + "]"
             )
             return
 
@@ -819,7 +821,7 @@ class MainWindow(QMainWindow):
             )
             details = f"Website: {workflow.url}"
             if workflow.selector is not None:
-                details += f"\\nCSS selector: {workflow.selector}\\nExact text to fill: {workflow.value}"
+                details += f"\nCSS selector: {workflow.selector}\nExact text to fill: {workflow.value}"
             confirmation.setInformativeText(details)
             confirmation.setStandardButtons(
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
@@ -853,7 +855,7 @@ class MainWindow(QMainWindow):
             "The local AI suggested typing the exact text below into the currently focused app. "
             "Nothing will happen unless you approve."
         )
-        confirmation.setInformativeText("Exact text to type:\\n\\n" + proposal.approval.payload)
+        confirmation.setInformativeText("Exact text to type:\n\n" + proposal.approval.payload)
         confirmation.setDetailedText(proposal.approval.payload)
         confirmation.setStandardButtons(
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel
