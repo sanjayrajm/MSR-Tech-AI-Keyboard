@@ -22,21 +22,19 @@ class DownloadCancelled(DownloadError):
     """Raised when the user cancels a download."""
 
 
-def validate_download_request(url: str, destination: str | Path) -> tuple[str, Path]:
+def validate_download_request(url: str, destination: str | Path, resolver=None) -> tuple[str, Path]:
     candidate = url.strip()
     if not candidate.lower().startswith("https://"):
         raise ValueError("Downloads are limited to HTTPS URLs.")
     try:
-        validate_public_destination(candidate)
+        validate_public_destination(candidate, resolver)
     except ValueError as exc:
         raise ValueError(f"Download URL rejected: {exc}") from exc
 
     target = Path(destination).expanduser()
     if not target.name or target.name in {".", ".."}:
         raise ValueError("Choose an exact destination filename.")
-    if target.name != str(target.name):
-        raise ValueError("The destination filename is invalid.")
-    parent = target.parent.resolve()
+        parent = target.parent.resolve()
     if not parent.is_dir():
         raise ValueError("The destination folder must already exist.")
     target = parent / target.name
@@ -79,7 +77,7 @@ def download_file(
     """
     if type(max_bytes) is not int or not 1 <= max_bytes <= DEFAULT_MAX_BYTES:
         raise ValueError(f"max_bytes must be between 1 and {DEFAULT_MAX_BYTES}.")
-    safe_url, target = validate_download_request(url, destination)
+    safe_url, target = validate_download_request(url, destination, resolver)
     if target.exists() or target.is_symlink():
         raise FileExistsError("The destination already exists. Overwrite is disabled.")
 
