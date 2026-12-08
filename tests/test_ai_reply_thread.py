@@ -2,9 +2,6 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication
-from PySide6.QtTest import QSignalSpy
-
 from msr_ai_keyboard.core.models import ChatMessage
 from msr_ai_keyboard.ui.ai_reply_thread import AIReplyThread
 
@@ -19,29 +16,27 @@ class BrokenProvider:
         raise RuntimeError("private exception details")
 
 
-def test_ai_reply_thread_emits_provider_reply() -> None:
-    app = QCoreApplication.instance() or QCoreApplication([])
+def test_ai_reply_thread_emits_provider_reply(qt_app) -> None:
+    received = []
     thread = AIReplyThread(FakeProvider(), [ChatMessage.create("user", "Hello")])
-    spy = QSignalSpy(thread.reply_ready)
+    thread.reply_ready.connect(received.append)
 
     thread.start()
-    assert spy.wait(5000)
-    thread.wait()
-    app.processEvents()
+    assert thread.wait(5000)
+    qt_app.processEvents()
 
-    assert spy.at(0)[0] == "AI response"
+    assert received == ["AI response"]
 
 
-def test_ai_reply_thread_emits_safe_error_message() -> None:
-    app = QCoreApplication.instance() or QCoreApplication([])
+def test_ai_reply_thread_emits_safe_error_message(qt_app) -> None:
+    received = []
     thread = AIReplyThread(BrokenProvider(), [ChatMessage.create("user", "Hello")])
-    spy = QSignalSpy(thread.request_failed)
+    thread.request_failed.connect(received.append)
 
     thread.start()
-    assert spy.wait(5000)
-    thread.wait()
-    app.processEvents()
+    assert thread.wait(5000)
+    qt_app.processEvents()
 
-    error_message = spy.at(0)[0]
-    assert "couldn't reach the AI service" in error_message
-    assert "private exception details" not in error_message
+    assert len(received) == 1
+    assert "couldn't reach the AI service" in received[0]
+    assert "private exception details" not in received[0]
