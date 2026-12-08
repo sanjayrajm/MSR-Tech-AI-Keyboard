@@ -27,7 +27,7 @@ def main() -> int:
                 "Embedded local AI model loaded",
                 extra={"event": "local_model_loaded", "provider": "embedded-llama.cpp"},
             )
-        except (LocalModelError, LocalRuntimeUnavailable, ValueError):
+        except (LocalModelError, LocalRuntimeUnavailable, FileNotFoundError, ValueError):
             logger.exception(
                 "Local AI model could not be loaded",
                 extra={"event": "local_model_load_failed", "command_status": "failed"},
