@@ -10,7 +10,8 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Model downloads: built-in starter-model downloader and Hugging Face Hub public repositories
 - Conversation memory: application-owned SQLite database stored on the user's computer
 - Offline voice input: Vosk speech recognition with local microphone capture through sounddevice
-- Future modules: local text-to-speech, permission-based keyboard/browser/Windows automation
+- Offline voice output: Piper neural text-to-speech with local ONNX voices and sounddevice playback
+- Future modules: permission-based keyboard/browser/Windows automation
 
 The inference engine and speech recognizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
 
@@ -22,12 +23,12 @@ Use Python 3.11 or 3.12 for the initial Windows build.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,local-ai,speech]"
+python -m pip install -e ".[dev,local-ai,speech,tts]"
 ```
 
 The `llama-cpp-python` package may require a compatible wheel or a C++ build toolchain on Windows. CPU inference is the initial supported path. GPU acceleration depends on installing a matching llama.cpp build for your hardware.
 
-If you only want to install the base desktop application, use `python -m pip install -e ".[dev]"`. The local AI and speech dependencies are optional extras.
+If you only want to install the base desktop application, use `python -m pip install -e ".[dev]"`. The local AI, speech input, and text-to-speech dependencies are optional extras.
 
 ## Download a public GGUF model
 
@@ -62,7 +63,7 @@ Conversations are stored in SQLite under:
 - Windows: `%LOCALAPPDATA%\MSR Tech\AI Keyboard\chat_history.sqlite3`
 - Linux: `$XDG_DATA_HOME/MSR Tech/AI Keyboard/chat_history.sqlite3` (defaults to `~/.local/share`)
 
-The selected speech model folder is saved separately in `speech_settings.json`. The app restores the most recently active conversation on startup. Use **New conversation** to start a separate thread and select a conversation in the left sidebar to reopen it. Chat history is local and is not synced to a cloud service. The database is not encrypted by this phase, so protect your Windows account and device.
+The selected speech model folder is saved separately in `speech_settings.json`. The selected Piper voice path is saved in `tts_settings.json`. The app restores the most recently active conversation on startup. Use **New conversation** to start a separate thread and select a conversation in the left sidebar to reopen it. Chat history is local and is not synced to a cloud service. The database is not encrypted by this phase, so protect your Windows account and device.
 
 Optional model tuning:
 
@@ -96,3 +97,15 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
 - Local text-to-speech, Tamil speech recognition, keyboard automation, browser automation, Windows UI automation, and installer remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
+
+## Enable offline text-to-speech
+
+1. Install the optional TTS dependencies with the Windows setup command above, or run:
+   `python -m pip install -e ".[tts]"`
+2. Download a Piper voice. For a starter US-English voice:
+   `python -m piper.download_voices en_US-lessac-medium`
+3. Keep the voice ONNX file and its matching ONNX JSON configuration file together.
+4. In the app, click **Read last reply** and select the voice ONNX file.
+5. Click **Stop speaking** to interrupt playback.
+
+Speech is synthesized and played locally. The temporary WAV is deleted after playback; no assistant reply is sent to a cloud speech service. The app never reads replies aloud automatically. Review each voice model's license and language quality before use. Community Piper catalogues may contain additional Indian-language voices, including Tamil, but availability and quality vary by model; the application does not bundle any voice model.
