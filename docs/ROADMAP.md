@@ -100,7 +100,7 @@
 - [x] Add PyInstaller onedir build script with optional runtime collection
 - [x] Add per-user Inno Setup installer without administrator elevation
 - [x] Add tagged/manual GitHub Actions release workflow
-- [x] Publish portable ZIP and SHA-256 checksums
+- [x] Configure release workflow to publish portable ZIP and SHA-256 checksums
 - [x] Preserve per-user settings, models, and conversation history on uninstall
 - [ ] Verify native llama.cpp, Qt, Vosk, Piper, and Playwright libraries in packaged Windows build
 - [ ] Run clean Windows 10/11 x64 install, upgrade, launch, and uninstall acceptance tests
