@@ -38,5 +38,5 @@ def test_ai_reply_thread_emits_safe_error_message(qt_app) -> None:
     qt_app.processEvents()
 
     assert len(received) == 1
-    assert "couldn't reach the AI service" in received[0]
+    assert "couldn't generate a response with the local model" in received[0]
     assert "private exception details" not in received[0]
