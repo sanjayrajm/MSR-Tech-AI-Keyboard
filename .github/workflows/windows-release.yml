@@ -57,8 +57,13 @@ jobs:
         run: |
           $app = "dist\MSR Tech AI Keyboard\MSR Tech AI Keyboard.exe"
           if (!(Test-Path $app)) { throw "Packaged application executable not found: $app" }
-          & $app --packaging-smoke-test --require-optional
-          if ($LASTEXITCODE -ne 0) { throw "Packaged application smoke test failed with exit code $LASTEXITCODE" }
+          $report = Join-Path (Get-Location) "dist\packaging-smoke.json"
+          $env:MSR_PACKAGING_REPORT = $report
+          $env:PLAYWRIGHT_BROWSERS_PATH = (Join-Path (Get-Location) "dist\MSR Tech AI Keyboard\_internal\ms-playwright")
+          $process = Start-Process -FilePath $app -ArgumentList @("--packaging-smoke-test", "--require-optional") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Packaged application smoke test failed with exit code $($process.ExitCode)" }
+          if (!(Test-Path $report)) { throw "Packaged application did not write its smoke-test report." }
+          Get-Content $report
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build per-user installer
