@@ -16,13 +16,10 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
-        for field in ("event", "request_id", "command_status"):
+        for field in ("event", "request_id", "command_status", "exception_type"):
             value = getattr(record, field, None)
             if value is not None:
                 payload[field] = value
-        if record.exc_info:
-            exception = record.exc_info[1]
-            payload["exception_type"] = type(exception).__name__ if exception else "Unknown"
         return json.dumps(payload, ensure_ascii=False)
 
 
