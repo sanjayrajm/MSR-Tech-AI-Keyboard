@@ -77,3 +77,43 @@ def test_mouse_payload_rejects_extra_fields():
     )
     with pytest.raises(AutomationDenied, match="unexpected fields"):
         controller.execute(approval)
+
+
+def test_approved_drag_uses_exact_source_and_destination():
+    class DragMouse(FakeMouse):
+        def dragTo(self, x, y, duration=0, button="left"):
+            self.calls.append(("drag", x, y, duration, button))
+    mouse = DragMouse()
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_drag(100, 120, 500, 450, 1280, 720)
+    controller.execute(approval)
+    assert mouse.calls == [
+        ("move", 100, 120, 0.15),
+        ("drag", 500, 450, 0.5, "left"),
+    ]
+
+
+@pytest.mark.parametrize("points", [
+    (-1, 10, 20, 30), (10, 10, 1280, 30), (10, 10, 20, 720),
+    (50, 50, 50, 50),
+])
+def test_drag_rejects_invalid_or_identical_points(points):
+    with pytest.raises(ValueError):
+        DesktopAutomationController.approve_mouse_drag(*points, 1280, 720)
+
+
+def test_drag_rejects_screen_size_change_and_is_one_use():
+    mouse = FakeMouse(size=(1920, 1080))
+    controller = DesktopAutomationController(mouse)
+    approval = controller.approve_mouse_drag(10, 20, 300, 400, 1280, 720)
+    with pytest.raises(AutomationDenied, match="dimensions changed"):
+        controller.execute(approval)
+    assert mouse.calls == []
+
+
+def test_drag_payload_rejects_extra_fields():
+    from msr_ai_keyboard.automation.desktop_controller import AutomationApproval
+    controller = DesktopAutomationController(FakeMouse())
+    payload = '{"button":"left","end_x":30,"end_y":40,"height":720,"start_x":10,"start_y":20,"width":1280,"extra":true}'
+    with pytest.raises(AutomationDenied, match="unexpected fields"):
+        controller.execute(AutomationApproval("mouse_drag", payload))
