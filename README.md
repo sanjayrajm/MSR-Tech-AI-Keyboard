@@ -11,7 +11,7 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Conversation memory: application-owned SQLite database stored on the user's computer
 - Offline voice input: Vosk speech recognition with local microphone capture through sounddevice
 - Offline voice output: Piper neural text-to-speech with local ONNX voices and sounddevice playback
-- Future modules: permission-based keyboard/browser/Windows automation
+- Permission-based keyboard automation: user-approved text typing into the focused Windows application
 
 The inference engine, speech recognizer, and speech synthesizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
 
@@ -23,12 +23,12 @@ Use Python 3.11 or 3.12 for the initial Windows build.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,local-ai,speech,tts]"
+python -m pip install -e ".[dev,local-ai,speech,tts,automation]"
 ```
 
 The `llama-cpp-python` package may require a compatible wheel or a C++ build toolchain on Windows. CPU inference is the initial supported path. GPU acceleration depends on installing a matching llama.cpp build for your hardware.
 
-If you only want to install the base desktop application, use `python -m pip install -e ".[dev]"`. The local AI, speech input, and text-to-speech dependencies are optional extras.
+If you only want to install the base desktop application, use `python -m pip install -e ".[dev]"`. The local AI, speech input, text-to-speech, and desktop automation dependencies are optional extras.
 
 ## Download a public GGUF model
 
@@ -55,6 +55,16 @@ Use **Download starter model** in the app to download the catalog model (Qwen3 4
 5. Click the microphone button again to stop recording. Recognized words appear in the composer; review and press **Send** yourself.
 
 The model catalogue currently lists Indian English, Hindi, Gujarati, Telugu, and other languages, but does not list a Tamil model. Indian-English transcription quality may be limited, especially with Tamil-English mixed speech, names, or code. The microphone is activated only by the user. Audio is processed locally, is not uploaded, and is not saved as a recording. Transcripts are not automatically sent.
+
+## Permission-based desktop typing
+
+Install the optional keyboard automation dependency with the Windows setup command above, or run:
+
+    python -m pip install -e ".[automation]"
+
+Click **Type into app**, enter the text, and inspect the exact text shown in the confirmation dialog. After you approve, you have three seconds to switch to the intended application. The app types the text once into the currently focused window. A pending action can be cancelled during the countdown. Each action requires a new confirmation; no permission is remembered between launches.
+
+The first version accepts up to 500 ASCII characters and a restricted key/shortcut allowlist in its automation service. It does not execute shell commands, launch programs, delete files, or run scripts. Unicode and Tamil keyboard input are not yet supported. Do not use this feature in password fields or sensitive applications.
 
 ## Local conversation memory
 
@@ -86,7 +96,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Public model and voice downloads need internet access once; inference, speech recognition, and speech synthesis run locally after download.
 - The model files and conversation database remain on the user's computer.
 - Review model licenses and provenance before use.
-- Side-effecting automation must require a clear user confirmation.
+- Desktop typing requires confirmation of the exact payload for every action. No approval is persisted. The first implementation deliberately excludes shell execution and destructive system actions.
 
 ## Current implementation status
 
@@ -96,7 +106,8 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - SQLite conversation history, automatic conversation titles, history selection, and restore-on-startup.
 - Offline Vosk voice transcription into the chat composer, with user review before sending.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
-- Tamil speech recognition, expanded voice catalog, keyboard automation, browser automation, Windows UI automation, and installer remain future work.
+- User-confirmed desktop text typing with a countdown and one-use approval.
+- Tamil speech recognition, Unicode keyboard input, broader keyboard actions, browser automation, Windows UI automation, and installer remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
