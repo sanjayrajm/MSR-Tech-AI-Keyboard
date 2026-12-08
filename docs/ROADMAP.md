@@ -117,3 +117,15 @@
 - [ ] Validate a clean Windows 10/11 installation without Python
 - [ ] Test real GGUF inference, microphone, TTS, keyboard, and browser workflows
 - [ ] Verify upgrade/uninstall preserves user data and review dependency notices
+
+
+## Phase 12 — Local hardware benchmark and tuning
+- [x] Add opt-in GGUF model load and generation benchmark
+- [x] Report load time, generation time, token counts, and tokens per second
+- [x] Record context, CPU thread mode, and requested GPU layers
+- [x] Support custom English/Tamil/Tanglish test prompts without storing prompt text in reports
+- [x] Report process RSS when psutil is already installed
+- [ ] Collect three or more benchmark runs on the target Windows PC
+- [ ] Validate GPU offload with a compatible native llama.cpp build
+- [ ] Evaluate Tamil/Tanglish quality and real microphone/TTS workflows
+- [ ] Publish tested hardware profiles based on measured results
