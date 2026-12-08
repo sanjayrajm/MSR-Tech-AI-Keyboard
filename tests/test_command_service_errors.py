@@ -24,5 +24,10 @@ def test_handler_exception_returns_safe_failure_and_logs_request_id(caplog) -> N
     assert "could not process" in response.message.lower()
     assert "private provider detail" not in response.message
     assert request.text not in caplog.text
-    assert request.request_id in caplog.text
-    assert "command_handler_failed" in caplog.text
+    failure_records = [
+        record for record in caplog.records
+        if getattr(record, "event", None) == "command_handler_failed"
+    ]
+    assert len(failure_records) == 1
+    assert failure_records[0].request_id == request.request_id
+    assert failure_records[0].exception_type == "RuntimeError"
