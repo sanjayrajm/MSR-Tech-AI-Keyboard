@@ -758,7 +758,7 @@ class MainWindow(QMainWindow):
                     return
                 action_text = "Drag once with the left mouse button"
                 details = (
-                    f'Source: "{source.text}" at ({start_x}, {start_y})\\n'
+                    f'Source: "{source.text}" at ({start_x}, {start_y})\n'
                     f'Destination: "{destination.text}" at ({end_x}, {end_y})'
                 )
             else:
@@ -779,7 +779,7 @@ class MainWindow(QMainWindow):
             confirmation.setWindowTitle("Approve desktop mouse action")
             confirmation.setText(f"{action_text} using the selected OCR target(s)?")
             confirmation.setInformativeText(
-                f"{details}\\nCaptured screen: {result.width} × {result.height}\\n"
+                f"{details}\nCaptured screen: {result.width} × {result.height}\n"
                 "The action runs once after a 3-second countdown. Cancel if the screen or targets change."
             )
             confirmation.setStandardButtons(
@@ -815,7 +815,7 @@ class MainWindow(QMainWindow):
             )
         if not result.blocks:
             lines.append("No readable text was detected.")
-        QMessageBox.information(self, "Local screen reading", "\\n".join(lines)[:12000])
+        QMessageBox.information(self, "Local screen reading", "\n".join(lines)[:12000])
         self.status_label.setText(
             f"Local OCR finished • {len(result.blocks)} text line(s) detected. No clicks were made."
         )
@@ -870,6 +870,7 @@ class MainWindow(QMainWindow):
         self.screen_read_button.setEnabled(False)
         self.locate_move_button.setEnabled(False)
         self.locate_click_button.setEnabled(False)
+        self.locate_drag_button.setEnabled(False)
         self.scroll_page_button.setEnabled(False)
         self.shortcut_button.setEnabled(False)
         self.cancel_automation_button.setEnabled(True)
