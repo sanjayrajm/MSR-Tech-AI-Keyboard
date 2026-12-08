@@ -10,7 +10,12 @@ from PySide6.QtWidgets import (
 )
 
 from msr_ai_keyboard.core.models import ChatMessage
-from msr_ai_keyboard.browser.controller import BrowserWorkflow, validate_workflow
+from msr_ai_keyboard.browser.controller import (
+    BrowserAutomationController,
+    BrowserSubmissionApproval,
+    BrowserWorkflow,
+    validate_workflow,
+)
 from msr_ai_keyboard.ui.browser_thread import BrowserAutomationThread
 from msr_ai_keyboard.automation.desktop_controller import (
     AutomationApproval,
@@ -381,6 +386,7 @@ class MainWindow(QMainWindow):
         if confirmation.exec() != QMessageBox.StandardButton.Yes:
             return
 
+        submission_approval: BrowserSubmissionApproval | None = None
         if action == "Fill a text field and submit":
             submit_selector, accepted = QInputDialog.getText(
                 self, "Submit control", "CSS selector for the submit button:"
@@ -409,10 +415,13 @@ class MainWindow(QMainWindow):
             submit_confirmation.setDefaultButton(QMessageBox.StandardButton.Cancel)
             if submit_confirmation.exec() != QMessageBox.StandardButton.Yes:
                 return
+            submission_approval = BrowserAutomationController.approve_submission(workflow)
 
         self.browser_button.setEnabled(False)
         self.status_label.setText("Opening the visible browser and running the approved workflow…")
-        self._browser_thread = BrowserAutomationThread(workflow, parent=self)
+        self._browser_thread = BrowserAutomationThread(
+            workflow, submission_approval=submission_approval, parent=self
+        )
         self._browser_thread.workflow_finished.connect(self._on_browser_finished)
         self._browser_thread.workflow_failed.connect(self._on_browser_failed)
         self._browser_thread.finished.connect(self._on_browser_thread_finished)
