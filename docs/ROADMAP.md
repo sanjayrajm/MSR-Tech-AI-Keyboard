@@ -191,4 +191,5 @@
 - [x] Test valid proposals, malformed schemas, unsafe URL literals, and invalid form fields
 - [ ] Add DNS resolution/rebinding defenses before claiming private-network protection for hostnames
 - [ ] Test navigation and harmless form-fill approval/cancellation in the Windows GUI
-- [ ] Add model prompt guidance and end-to-end UI tests
+- [x] Add local-model prompt guidance for explicit intent and untrusted external content
+- [ ] Add end-to-end UI tests
