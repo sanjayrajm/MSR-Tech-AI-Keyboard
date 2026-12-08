@@ -33,7 +33,7 @@ Repeated DNS validation reduces exposure but does not completely eliminate DNS r
 
 ## Validation status
 
-The DNS guard, local screen OCR, approved mouse interaction, and Start Menu app discovery/launch service are committed. The app-launch search/approval UI, brightness control, and download workflows remain planned. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
+The DNS guard, local screen OCR, approved mouse interaction, and Start Menu app discovery/launch service and its explicit search/selection/approval UI are committed. Brightness control and download workflows remain planned. The launcher UI still requires Windows acceptance testing. Windows GUI, physical monitor brightness, and browser integration tests must be run on the target PC before release.
 
 
 ## Screen reading increment
