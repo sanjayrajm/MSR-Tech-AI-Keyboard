@@ -42,12 +42,15 @@ class DesktopAutomationController:
 
     def __init__(self, backend: KeyboardBackend | None = None) -> None:
         self._backend = backend
+        self._consumed_approvals: set[AutomationApproval] = set()
 
     def _keyboard(self) -> KeyboardBackend:
         if self._backend is not None:
             return self._backend
         try:
             import pyautogui
+            pyautogui.FAILSAFE = True
+            pyautogui.PAUSE = 0.0
         except ImportError as exc:
             raise AutomationRuntimeUnavailable(
                 'Keyboard automation is optional. Install it with '
@@ -88,25 +91,27 @@ class DesktopAutomationController:
         return AutomationApproval(action="hotkey", payload="+".join(normalized))
 
     def execute(self, approval: AutomationApproval) -> None:
-        """Execute an approval object. Approval objects should be created only after UI consent."""
-        keyboard = self._keyboard()
+        """Execute one approval exactly once; the UI must obtain consent first."""
+        if not isinstance(approval, AutomationApproval):
+            raise AutomationDenied("A valid one-use approval is required.")
+        if approval in self._consumed_approvals:
+            raise AutomationDenied("This approval has already been used.")
         if approval.action == "type_text":
             validated = self.approve_text(approval.payload)
-            if validated != approval:
-                raise AutomationDenied("The approval does not match the requested text.")
-            keyboard.write(approval.payload, interval=0.01)
-            return
-        if approval.action == "press_key":
+        elif approval.action == "press_key":
             validated = self.approve_key(approval.payload)
-            if validated != approval:
-                raise AutomationDenied("The approval does not match the requested key.")
+        elif approval.action == "hotkey":
+            validated = self.approve_hotkey(*approval.payload.split("+"))
+        else:
+            raise AutomationDenied("This desktop automation action is not supported.")
+        if validated != approval:
+            raise AutomationDenied("The approval does not match the requested action.")
+
+        self._consumed_approvals.add(approval)
+        keyboard = self._keyboard()
+        if approval.action == "type_text":
+            keyboard.write(approval.payload, interval=0.01)
+        elif approval.action == "press_key":
             keyboard.press(approval.payload)
-            return
-        if approval.action == "hotkey":
-            keys = tuple(approval.payload.split("+"))
-            validated = self.approve_hotkey(*keys)
-            if validated != approval:
-                raise AutomationDenied("The approval does not match the requested shortcut.")
-            keyboard.hotkey(*keys)
-            return
-        raise AutomationDenied("This desktop automation action is not supported.")
+        else:
+            keyboard.hotkey(*approval.payload.split("+"))
