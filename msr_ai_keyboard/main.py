@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from pathlib import Path
 import sys
 
 
@@ -25,7 +26,15 @@ def main(argv: list[str] | None = None) -> int:
         from msr_ai_keyboard.diagnostics import run_packaging_smoke_test
 
         code, results = run_packaging_smoke_test(require_optional=args.require_optional)
-        print(json.dumps(results, indent=2))
+        report = json.dumps(results, indent=2)
+        report_path = os.getenv("MSR_PACKAGING_REPORT", "").strip()
+        if report_path:
+            try:
+                Path(report_path).write_text(report, encoding="utf-8")
+            except OSError:
+                return 1
+        if sys.stdout is not None:
+            print(report)
         return code
 
     if args.require_optional:
