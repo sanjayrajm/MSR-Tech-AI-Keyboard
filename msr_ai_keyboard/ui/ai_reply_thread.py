@@ -33,12 +33,12 @@ class AIReplyThread(QThread):
             self._logger.error(
                 "AI provider request failed",
                 extra={
-                    "event": "ai_provider_request_failed",
+                    "event": "local_inference_failed",
                     "exception_type": type(exc).__name__,
                     "command_status": "failed",
                 },
             )
             self.request_failed.emit(
-                "I couldn't reach the AI service. Check your internet connection "
-                "and Gemini API configuration, then try again."
+                "I couldn't generate a response with the local model. Check the model file "
+                "and available system memory, then try again."
             )
