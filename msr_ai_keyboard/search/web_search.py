@@ -135,6 +135,8 @@ class _SearchRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         try:
+            if not newurl.lower().startswith("https://"):
+                raise ValueError("Search redirects must remain on HTTPS.")
             validate_public_destination(newurl, self._resolver)
         except ValueError as exc:
             raise SearchError(f"Unsafe search redirect rejected: {exc}") from exc
