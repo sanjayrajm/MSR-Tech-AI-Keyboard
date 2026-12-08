@@ -203,6 +203,7 @@
 - [x] Add tests for OCR line grouping, confidence filtering, bounds validation, and text matching
 - [x] Map OCR text and bounding boxes to proposed mouse targets; show matching target coordinates without clicking
 - [x] Add one-use, user-approved mouse move and single-click actions from OCR-selected targets
+- [x] Add OCR-guided drag between separately selected source and destination targets with exact-coordinate approval
 - [x] Add bounded, approved vertical scrolling at the current pointer position
 - [x] Add a small explicit allowlist of navigation and save keyboard shortcuts
 - [x] Add local Start Menu .lnk discovery, search, and one-use launch approval service
