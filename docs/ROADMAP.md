@@ -60,8 +60,18 @@
 - [ ] Test real microphone capture on Windows
 - [ ] Evaluate additional multilingual/Tamil speech models
 
+## Phase 07 — Local text-to-speech
+- [x] Add optional Piper ONNX runtime adapter
+- [x] Validate ONNX voice model and adjacent JSON configuration
+- [x] Persist selected local voice model path
+- [x] Synthesize WAV audio in a background Qt worker
+- [x] Stream audio to the local output device
+- [x] Add explicit Speak/Stop control for the latest assistant reply
+- [x] Add unit tests for model validation and local engine integration
+- [ ] Test real audio playback and voice quality on Windows
+- [ ] Evaluate and document Tamil voice model quality and licensing
+
 ## Later phases
-- Phase 07: Local text-to-speech and voice output
 - Phase 08: Permission-based keyboard and desktop automation
 - Phase 09: Permission-based browser automation
 - Phase 10: Windows packaging, installer, updates, and release validation
