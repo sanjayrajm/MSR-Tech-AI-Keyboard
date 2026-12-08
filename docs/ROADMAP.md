@@ -137,7 +137,19 @@
 - [x] Support Tamil/English language hints and automatic language detection
 - [x] Add bounded WAV validation and offline transcription CLI
 - [x] Add unit tests for local model validation and Tamil transcription flow
-- [ ] Integrate selectable Whisper/Vosk engines into the live microphone UI
+- [x] Integrate selectable Whisper/Vosk engines into the live microphone UI
 - [ ] Measure Tamil transcription quality, latency, and RAM on target Windows hardware
 - [ ] Evaluate locally available Tamil Piper voices and licensing
 - [ ] Test Tanglish/code-switching and noisy microphone samples
+
+
+## Phase 14 — Live multilingual voice integration
+- [x] Add selectable Whisper or Vosk microphone workflows
+- [x] Persist the selected local Whisper model directory
+- [x] Add Tamil, English, Hindi, and automatic language selection
+- [x] Capture microphone audio in a background Qt worker and transcribe after stop
+- [x] Insert transcripts into the composer for user review; never auto-send
+- [x] Include faster-whisper and CTranslate2 in Windows packaging diagnostics/build collection
+- [ ] Validate microphone capture and Whisper transcription on target Windows hardware
+- [ ] Benchmark model load time, transcription latency, and memory usage
+- [ ] Test Tamil/Tanglish code-switching and noisy-room audio samples
