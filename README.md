@@ -12,6 +12,7 @@ A standalone desktop AI assistant designed to run local language models inside t
 - Offline voice input: selectable Vosk or faster-whisper speech recognition with local microphone capture through sounddevice
 - Offline voice output: Piper neural text-to-speech with local ONNX voices and sounddevice playback
 - Permission-based keyboard automation: user-approved text typing into the focused Windows application
+- Local screen perception: user-triggered screenshot capture and Tesseract OCR with text bounding boxes
 
 The inference engine, speech recognizer, and speech synthesizer run inside the application process. The app does not launch an Ollama service, call a remote model API, or require an API key. Model files are separate from the source repository and must be downloaded once.
 
@@ -177,6 +178,7 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Optional faster-whisper CPU INT8 offline WAV and microphone transcription with Tamil/English/Hindi hints and automatic language detection.
 - Optional offline Piper speech output for the latest assistant reply, with explicit start/stop controls.
 - User-confirmed desktop text typing with a countdown and one-use approval.
+- User-triggered local screen reading with OCR text and target coordinates; mouse clicks are not yet enabled.
 - Visible Chromium browser assistant for public-site navigation, page reading, and confirmed text-field workflows.
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
