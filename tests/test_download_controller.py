@@ -120,3 +120,29 @@ def test_download_cancellation_removes_partial_file(tmp_path, monkeypatch):
 def test_download_limit_must_be_bounded_integer(tmp_path, size):
     with pytest.raises(ValueError, match="max_bytes"):
         download_file("https://example.com/file", tmp_path / "file", max_bytes=size)
+
+
+def test_redirect_handler_rejects_http_downgrade():
+    from msr_ai_keyboard.downloads.controller import _PublicHTTPSRedirectHandler
+    handler = _PublicHTTPSRedirectHandler(public_resolver)
+    request = __import__("urllib.request", fromlist=["Request"]).Request(
+        "https://example.com/start"
+    )
+    with pytest.raises(DownloadError, match="remain on HTTPS"):
+        handler.redirect_request(
+            request, None, 302, "Found", {}, "http://example.com/unsafe"
+        )
+
+
+def test_redirect_handler_rejects_private_redirect():
+    from msr_ai_keyboard.downloads.controller import _PublicHTTPSRedirectHandler
+    def private_resolver(host, port, type):
+        return [dns_answer("10.0.0.5")]
+    handler = _PublicHTTPSRedirectHandler(private_resolver)
+    request = __import__("urllib.request", fromlist=["Request"]).Request(
+        "https://example.com/start"
+    )
+    with pytest.raises(DownloadError, match="Unsafe download redirect"):
+        handler.redirect_request(
+            request, None, 302, "Found", {}, "https://internal.example/file"
+        )
