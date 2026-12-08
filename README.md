@@ -72,6 +72,17 @@ python scripts/transcribe_local_wav.py --audio "C:\Audio\tamil-sample.wav" --mod
 
 The model download requires internet once. Keep `model.bin`, `config.json`, and `tokenizer.json` in the selected model folder. Transcription then uses only the local model directory, CPU INT8, and `local_files_only=True`. Omit `--language` for automatic detection. The microphone button now lets you choose Whisper for Tamil/multilingual recording or Vosk for lightweight live transcription. Whisper transcribes after you stop recording. See [Phase 13](docs/PHASE_13.md) and [Phase 14 live integration](docs/PHASE_14.md).
 
+## Built-in local commands
+
+These deterministic skills run without loading the language model:
+
+- `help` — list built-in commands.
+- `calculate 12 * (5 + 3)` — evaluate basic arithmetic safely.
+- `what time is it?` and `what's the date?` — read the computer's local clock.
+- `kanakku 125 / 5` — calculator alias.
+
+The calculator uses a restricted arithmetic syntax tree. It does not use Python `eval`, execute shell commands, access files, or run model-generated code. Other messages continue to the selected local AI model.
+
 ## Permission-based browser assistant
 
 Install the optional browser dependency and Chromium runtime:
@@ -160,7 +171,8 @@ Tests use temporary databases and mocked engines; they do not need a model downl
 - Windows PyInstaller onedir build, per-user Inno Setup installer, portable ZIP, and tagged release workflow (clean-machine validation pending).
 - Packaged executable diagnostics for Qt, optional runtimes, and bundled Chromium.
 - Opt-in local GGUF benchmark for model load time, generation speed, and optional process memory.
-- Live microphone integration for multilingual Whisper, Tamil voice quality validation, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
+- Local command skills for safe arithmetic, local date/time, and help; unknown requests continue to the selected local language model.
+- Tamil voice quality validation, Unicode keyboard input, broader keyboard actions, advanced browser workflows, Windows UI automation, and advanced installer acceptance testing remain future work.
 - Hardware compatibility, real local inference, and microphone capture still require manual testing on the target Windows PC.
 
 ## Enable offline text-to-speech
