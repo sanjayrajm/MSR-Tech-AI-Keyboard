@@ -9,9 +9,21 @@
 - [ ] Define coding, testing, and release conventions
 
 ## Phase 02 — Desktop frontend
-- [ ] Build the PySide6 application shell
-- [ ] Add chat history, message composer, microphone control placeholder, and status area
-- [ ] Keep voice and automation integrations mocked until their phases
+- [x] Build the PySide6 application shell
+- [x] Add chat workspace, conversation sidebar, and welcome state
+- [x] Add message composer with Enter-to-send and Send button
+- [x] Render user messages locally without pretending an AI service is connected
+- [x] Add disabled microphone placeholder with Phase 4 explanation
+- [x] Add UI-independent message model and unit tests
+- [x] Document Windows setup, run commands, and current limitations
+- [ ] Run GUI smoke test on a Windows machine
+- [ ] Run pytest in the target Windows environment and fix any platform-specific issues
+
+## Phase 03 — Backend application services
+- [ ] Define typed command and response contracts
+- [ ] Add provider-independent service interfaces
+- [ ] Connect the desktop UI to a local application service
+- [ ] Add error handling and structured logging
 
 ## Later phases
 See the full module sequence in the root README. Each phase must have tests and documentation before integration.
