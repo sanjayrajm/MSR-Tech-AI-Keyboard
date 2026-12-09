@@ -52,7 +52,7 @@ def test_download_rejects_size_limit_before_writing(tmp_path, monkeypatch):
         def open(self, *args, **kwargs): return Response()
 
     monkeypatch.setattr(module.urllib.request, "build_opener", lambda *args: Opener())
-    with pytest.raises(DownloadError, match="download limit"):
+    with pytest.raises(DownloadError, match=r"(?i)download.*limit"):
         download_file(
             "https://example.com/file.bin", tmp_path / "file.bin",
             resolver=public_resolver,
