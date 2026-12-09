@@ -20,6 +20,10 @@ The inference engine, speech recognizer, and speech synthesizer run inside the a
 
 The repository includes a PyInstaller build script and an Inno Setup per-user installer. See [Phase 10 build instructions](docs/PHASE_10.md) for a local build or to publish a versioned GitHub release. Phase 11 adds a continuous Windows frozen-app build/smoke-test job and release-time Chromium verification; see [Phase 11 validation](docs/PHASE_11.md). The installer does not require administrator elevation. Large GGUF, Vosk, Whisper, and Piper model files are not included; users select or download those separately.
 
+## One-click Windows installation
+
+On Windows 10/11, download or clone this repository, then double-click `install.bat` from the project folder. It creates/reuses `.venv`, prefers Python 3.12 (then 3.11), and offers a basic, full-feature, or developer installation. The full option also installs Chromium for the browser assistant. Python 3.11 or 3.12 must already be installed; the script does not download or install Python. GGUF and speech model files, and the Tesseract OCR application, remain separate downloads.
+
 ## Windows setup
 
 Use Python 3.11 or 3.12 for the initial Windows build.
