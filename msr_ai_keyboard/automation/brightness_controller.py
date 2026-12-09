@@ -83,6 +83,7 @@ class WindowsBrightnessController:
     def __init__(self, provider: BrightnessProvider | None = None) -> None:
         self._provider = provider or _WindowsWmiProvider()
         self._used: set[BrightnessApproval] = set()
+        self._issued: set[BrightnessApproval] = set()
 
     def read_state(self) -> BrightnessState:
         state = self._provider.read()
@@ -98,13 +99,17 @@ class WindowsBrightnessController:
             raise ValueError("This display does not report that brightness level as supported.")
         if target_level == state.current:
             raise ValueError("The display is already at that brightness level.")
-        return BrightnessApproval(state.current, target_level)
+        approval = BrightnessApproval(state.current, target_level)
+        self._issued.add(approval)
+        return approval
 
     def apply(self, approval: BrightnessApproval) -> None:
         if not isinstance(approval, BrightnessApproval):
             raise BrightnessError("A valid one-use brightness approval is required.")
         if approval in self._used:
             raise BrightnessError("This brightness approval has already been used.")
+        if approval not in self._issued:
+            raise BrightnessError("A valid one-use brightness approval is required.")
         state = self.read_state()
         if state.current != approval.previous_level:
             raise BrightnessError(
