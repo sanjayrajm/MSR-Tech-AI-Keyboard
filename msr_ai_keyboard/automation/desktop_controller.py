@@ -170,7 +170,10 @@ class DesktopAutomationController:
                 amount = int(approval.payload)
             except (TypeError, ValueError) as exc:
                 raise AutomationDenied("The scroll approval payload is invalid.") from exc
-            validated = self.approve_scroll(amount)
+            try:
+                validated = self.approve_scroll(amount)
+            except ValueError as exc:
+                raise AutomationDenied("The scroll approval payload is invalid.") from exc
         elif approval.action in {"mouse_move", "mouse_click", "mouse_drag"}:
             data = self._validate_mouse_approval(approval)
             if approval.action == "mouse_move":
