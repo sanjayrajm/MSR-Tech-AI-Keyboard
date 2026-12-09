@@ -100,10 +100,14 @@ def _unwrap_result_url(raw_url: str) -> str:
         return ""
     candidate = "https:" + raw_url if raw_url.startswith("//") else raw_url
     parsed = urllib.parse.urlparse(candidate)
+    hostname = (parsed.hostname or "").lower()
     is_duckduckgo = (
-        parsed.hostname == "duckduckgo.com"
-        or (parsed.hostname or "").endswith(".duckduckgo.com")
+        hostname == "duckduckgo.com"
+        or hostname.endswith(".duckduckgo.com")
     )
+    # Reject deceptive hosts such as duckduckgo.com.attacker.example.
+    if hostname.startswith("duckduckgo.com."):
+        return ""
     if is_duckduckgo and parsed.path == "/l/":
         values = urllib.parse.parse_qs(parsed.query)
         target = values.get("uddg", [""])[0]
