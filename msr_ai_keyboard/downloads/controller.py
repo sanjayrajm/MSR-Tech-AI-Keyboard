@@ -107,7 +107,7 @@ def download_file(
                 except ValueError as exc:
                     raise DownloadError("The server returned an invalid Content-Length.") from exc
                 if declared_size < 0 or declared_size > max_bytes:
-                    raise DownloadError(f"Download size exceeded the {max_bytes // (1024 * 1024)} MB limit.")
+                    raise DownloadError(f"The download limit of {max_bytes // (1024 * 1024)} MB was exceeded.")
 
             with target.open("xb") as output:
                 created = True
@@ -120,7 +120,7 @@ def download_file(
                     received += len(chunk)
                     if received > max_bytes:
                         raise DownloadError(
-                            f"Download size exceeded the {max_bytes // (1024 * 1024)} MB limit."
+                            f"The download limit of {max_bytes // (1024 * 1024)} MB was exceeded."
                         )
                     output.write(chunk)
                     if progress_callback is not None:
