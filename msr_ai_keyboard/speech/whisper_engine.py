@@ -12,7 +12,7 @@ class WhisperRuntimeUnavailable(RuntimeError):
     """Raised when the optional faster-whisper runtime is not installed."""
 
 
-class WhisperModelError(RuntimeError):
+class WhisperModelError(ValueError):
     """Raised when a local Whisper model or audio file is invalid."""
 
 
