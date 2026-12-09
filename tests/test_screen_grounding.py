@@ -29,7 +29,7 @@ def test_grounding_discards_invalid_or_out_of_bounds_boxes():
         ScreenTextBlock("Valid", 1, 2, 10, 10, 99),
         ScreenTextBlock("Outside", 95, 2, 10, 10, 99),
         ScreenTextBlock("Empty", 1, 2, 0, 10, 99),
-        ScreenTextBlock("Blank", 1, 2, 10, 10, 99),
+        ScreenTextBlock("", 1, 2, 10, 10, 99),
     ))
 
     grounded = ground_screen(result)
