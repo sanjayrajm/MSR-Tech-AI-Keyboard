@@ -91,7 +91,7 @@ def validate_public_destination(url: str, resolver=None) -> str:
             address = ip_address(raw_address)
         except ValueError as exc:
             raise ValueError("The website hostname returned an invalid IP address.") from exc
-        if not address.is_global:
+        if not address.is_global or address.is_multicast:
             raise ValueError(
                 "The website hostname resolves to a private, local, or reserved address."
             )
