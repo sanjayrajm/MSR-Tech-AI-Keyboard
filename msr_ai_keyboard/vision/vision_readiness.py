@@ -109,7 +109,12 @@ def inspect_vision_assets(
         )
 
     distinct_files = model.exists and projector.exists and model.path != projector.path
-    assets_valid = model.gguf_header and projector.gguf_header
+    assets_valid = (
+        model.error is None
+        and projector.error is None
+        and model.gguf_header
+        and projector.gguf_header
+    )
     return VisionReadinessReport(
         model=model,
         projector=projector,
